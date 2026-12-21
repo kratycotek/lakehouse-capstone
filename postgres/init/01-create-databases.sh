@@ -9,10 +9,18 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-E
     CREATE ROLE serving WITH LOGIN PASSWORD '$SERVING_DB_PASSWORD';
 EOSQL
 
-for name in airflow lakekeeper ducklake serving; do
+for name in airflow lakekeeper serving; do
     psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL
       CREATE DATABASE $name OWNER $name;
       REVOKE CONNECT ON DATABASE $name FROM PUBLIC;
       GRANT CONNECT ON DATABASE $name TO $name;
+EOSQL
+done
+
+for schema in gold silver; do
+    psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL
+      CREATE DATABASE ducklake_$schema OWNER ducklake;
+      REVOKE CONNECT ON DATABASE ducklake_$schema FROM PUBLIC;
+      GRANT CONNECT ON DATABASE ducklake_$schema TO ducklake;
 EOSQL
 done
