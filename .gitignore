@@ -1,0 +1,54 @@
+# --- Secrets and credentials ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# Google service-account keys (we use ADC, but block them anyway)
+*service-account*.json
+*-credentials.json
+credentials.json
+application_default_credentials.json
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# --- Node / web UI ---
+node_modules/
+web/dist/
+
+# --- dbt ---
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+
+# --- Local databases ---
+*.duckdb
+*.duckdb.wal
+*.ducklake
+*.sqlite
+*.db
+
+# --- Airflow (local runtime files) ---
+airflow/logs/
+
+# --- Power BI ---
+**/.pbi/cache.abf
+**/.pbi/localSettings.json
+
+# --- Raw data ---
+data/
+*.parquet
+*.avro
+
+# --- Editors / OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
