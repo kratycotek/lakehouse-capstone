@@ -44,3 +44,21 @@ models:
         description: Not unique. The same order ID can be recorded more than once.
       - name: transaction_revenue_usd
         description: Amount recorded on this hit, NULL if none. For official revenue use slv_sessions.revenue_usd.
+
+  - name: slv_hit_products
+    description: One row per product per hit, including products that were only shown (is_impression).
+    columns:
+      - name: hit_product_key
+        description: Hash of hit_key and the product's position in the hit.
+        data_tests: [not_null, unique]
+      - name: hit_key
+        data_tests:
+          - not_null
+          - relationships: # every product must belong to a hit
+              arguments:
+                to: ref('slv_hits')
+                field: hit_key
+      - name: product_sku
+        data_tests: [not_null]
+      - name: product_revenue_usd
+        description: Google's amount for this product, NULL if none. Higher than price x quantity. For official revenue use slv_sessions.revenue_usd.
