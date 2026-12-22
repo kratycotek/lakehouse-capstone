@@ -1,0 +1,10 @@
+# Tables dbt reads but doesn't build.
+sources:
+  - name: bronze
+    database: bronze
+    schema: ga
+    tables:
+      - name: sessions
+        description: One row per session per day, as loaded by ingest_ga. Hits and products are still nested.
+      - name: load_audit
+        description: One row per completed bronze load, with the row counts that were compared.

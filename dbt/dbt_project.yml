@@ -1,0 +1,18 @@
+# What to build, and where each layer is stored.
+name: lakehouse
+version: "1.0.0"
+config-version: 2
+profile: lakehouse # the connection settings, in profiles.yml
+
+models:
+  lakehouse:
+    staging: # the only place that reads bronze; never stored, just reused inside silver queries
+      +materialized: ephemeral
+    silver:
+      +database: silver
+      +materialized: table
+      +schema: ga
+    gold:
+      +database: gold
+      +materialized: table
+      +schema: ga

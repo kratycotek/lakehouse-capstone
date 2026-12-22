@@ -75,18 +75,25 @@ must not download again when only SQL changes.
 | Orphans | every hit has a session, every product has a hit |
 
 ## What empty means
-Rule: use 0 when nothing happened, NULL when it could not be measured, "Unknown" when text is missing.
+Rule: use 0 (or false) when nothing happened, NULL when it could not be measured, "Unknown" when text is missing.
 
 | Column | Empty in source | Silver | Why |
 |---|---|---|---|
 | `transactions`, `revenue_usd` | 98.8% | 0 | no order; both are always empty together |
-| `bounces` | 51.4% | 0 | not a bounce |
-| `new_visits` | 22.3% | 0 | returning visitor; matches `visitNumber` exactly |
+| `is_bounce` | 51.4% | false | not a bounce |
+| `is_new_visitor` | 22.3% | false | returning visitor; matches `visitNumber` exactly |
 | `pageviews` | 27 sessions | 0 | only events, no page |
 | `time_on_site_s` | 48.7% | NULL | not measured; 99.8% of these are bounces |
 | `city`, `region`, `campaign`, ... | varies | "Unknown" | missing text |
 | `sales_region` | 24.0% | "Unknown" | no custom dimension on the session |
+| `event_category`, `event_action` | page views and some events | "Unknown" | missing text; `hit_type` shows whether there was an event |
+| `transaction_revenue_usd` (hits) | hits without an amount | NULL | 0 would look like a free order and lower the average |
 | `medium = (none)` | not empty | "(none)" | real value: direct traffic |
 
 The source never contains 0 for time on site, orders or revenue, so turning empty into 0 hides nothing.
 Averages of `time_on_site_s` leave out sessions that were not measured, and must say so.
+
+## Dates and times
+- `started_at_utc` is stored in UTC, so it can be compared with other data.
+- `session_date` is Google's reporting day in Pacific time. **Daily numbers must use `session_date`**: on the first three
+  days, 28% of sessions have a different date in UTC, and totals by UTC date would not match BigQuery.

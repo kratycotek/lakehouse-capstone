@@ -19,8 +19,16 @@ x-airflow: &airflow
     PYTHONPATH: /opt/airflow/dags
     GOOGLE_APPLICATION_CREDENTIALS: /opt/gcloud/adc.json
     GOOGLE_CLOUD_PROJECT: ${GCP_PROJECT_ID:?GCP_PROJECT_ID is not set in .env}
+    # dbt reads its project from a read-only folder, so its own working files go to /tmp.
+    DBT_PROJECT_DIR: /opt/dbt
+    DBT_PROFILES_DIR: /opt/dbt
+    DBT_TARGET_PATH: /tmp/dbt/target
+    DBT_LOG_PATH: /tmp/dbt/logs
+    DUCKLAKE_DB_PASSWORD: ${DUCKLAKE_DB_PASSWORD}
+    SILO_PIPELINE_PASSWORD: ${SILO_PIPELINE_PASSWORD}
   volumes:
     - ./dags:/opt/airflow/dags:ro
+    - ../dbt:/opt/dbt:ro
     - type: bind
       source: ${HOME}/.config/gcloud/application_default_credentials.json
       target: /opt/gcloud/adc.json

@@ -7,3 +7,6 @@ RUN cd /tmp/project \
     && uv export --frozen --no-dev --no-emit-project --no-hashes -o /tmp/requirements.txt \
     && uv pip install --no-cache -r /tmp/requirements.txt "apache-airflow==${AIRFLOW_VERSION}" \
     && uv pip check
+
+# DuckDB downloads its extensions on first use. Do that once here, not in every new container.
+RUN python -c "import duckdb; [duckdb.execute(f'INSTALL {e}') for e in ('httpfs', 'avro', 'iceberg', 'ducklake', 'postgres')]"
