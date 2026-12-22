@@ -1,16 +1,6 @@
 -- One row per hit: a page view or an event.
-with hits as (
-    select
-        session_key,
-        date,
-        visitStartTime,
-        _batch_id,
-        unnest(hits) as hit -- turns one session with 10 hits into 10 rows
-    from {{ ref('stg_sessions') }}
-)
-
 select
-    md5(session_key || '|' || hit.hitNumber) as hit_key,
+    hit_key,
     session_key, -- links to slv_sessions
     hit.hitNumber as hit_number,
     date as session_date, -- the session's reporting day (Pacific)
@@ -35,4 +25,4 @@ select
     cast(hit.transaction.transactionRevenue / 1e6 as decimal(12, 2)) as transaction_revenue_usd, -- NULL when this hit recorded no amount
 
     _batch_id as bronze_batch_id
-from hits
+from {{ ref('stg_hits') }}

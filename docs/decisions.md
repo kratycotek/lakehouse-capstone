@@ -87,3 +87,13 @@ and $25,133.79 (hits). The $17 comes from 4 visits where one order ID was record
 totals are lower there.
 
 **Remember:** an order ID is not unique: 152 recorded transactions, 148 order IDs.
+
+## 11. Product revenue is Google's amount, with 6 decimals
+**Decision:** `product_revenue_usd` keeps Google's amount and is rounded only when shown. Price and quantity are stored too.
+
+**Example:** a $1.99 decal has $5.49 of product revenue. The extra $3.50 looks like its share of shipping and tax.
+
+**Why:** Google's amounts add up to the order. Rounding each row to cents makes the three-day total 13 cents too high.
+
+**Remember:** to compare products, price x quantity is fairer. Also leave out rows with `is_impression`: 92% of product
+rows were only shown, not clicked or bought.
