@@ -1,0 +1,2 @@
+# Library code, not DAG files: Airflow should not scan it for DAGs.
+lakehouse/

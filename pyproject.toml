@@ -1,0 +1,37 @@
+[project]
+name = "lakehouse"
+version = "0.1.0"
+description = "Web analytics lakehouse: BigQuery to Iceberg to DuckLake"
+requires-python = "==3.12.*" # same Python as the Airflow image
+dependencies = [
+    "google-cloud-bigquery[bqstorage]==3.47.1", # same version as the Airflow image
+    "pyarrow==25.0.1",                          # same version as the Airflow image
+    "pyiceberg[pyarrow,pyiceberg-core]==0.12.0",
+    "duckdb==1.5.6",
+    "dbt-core==1.12.8",
+    "dbt-duckdb==1.12.0",
+]
+
+[dependency-groups]
+dev = [
+    "apache-airflow==3.4.1",
+    "pytest>=8.3",
+    "ruff>=0.9",
+]
+
+[tool.uv]
+constraint-dependencies = ["tenacity<9.2", "cryptography<51"]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = "airflow/dags" # the library is airflow/dags/lakehouse
+
+[tool.ruff]
+line-length = 110
+src = ["airflow/dags"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
