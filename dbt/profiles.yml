@@ -1,0 +1,58 @@
+# How dbt connects. DuckDB does the work in memory; every table is stored in DuckLake.
+lakehouse:
+  target: lake
+  outputs:
+    lake:
+      type: duckdb
+      path: ":memory:"
+      threads: 1
+      extensions: [httpfs, avro, iceberg, ducklake, postgres]
+      settings:
+        memory_limit: 2GB
+
+      # Passwords belong here and nowhere else: "dbt debug" prints the attach section, but not this one.
+      secrets:
+        - name: ducklake_login
+          type: postgres # login for both DuckLake databases
+          host: postgres
+          user: ducklake
+          password: "{{ env_var('DUCKLAKE_DB_PASSWORD') }}"
+        # Keys for writing files to Silo, one per bucket.
+        - type: s3
+          name: silver_bucket
+          scope: s3://silver
+          key_id: pipeline
+          secret: "{{ env_var('SILO_PIPELINE_PASSWORD') }}"
+          endpoint: silo:9000
+          region: local-01
+          url_style: path
+          use_ssl: false
+        - type: s3
+          name: gold_bucket
+          scope: s3://gold
+          key_id: pipeline
+          secret: "{{ env_var('SILO_PIPELINE_PASSWORD') }}"
+          endpoint: silo:9000
+          region: local-01
+          url_style: path
+          use_ssl: false
+
+      # The three layers, each attached as its own database.
+      attach:
+        - alias: bronze # Iceberg, through Lakekeeper, which hands out temporary keys for the files
+          path: bronze
+          type: iceberg
+          read_only: true
+          options:
+            endpoint: http://lakekeeper:8181/catalog
+            authorization_type: none
+        - alias: silver # DuckLake: table list in Postgres, files in the silver bucket
+          path: "ducklake:postgres:dbname=ducklake_silver"
+          options:
+            meta_secret: ducklake_login
+            data_path: s3://silver/
+        - alias: gold
+          path: "ducklake:postgres:dbname=ducklake_gold"
+          options:
+            meta_secret: ducklake_login
+            data_path: s3://gold/

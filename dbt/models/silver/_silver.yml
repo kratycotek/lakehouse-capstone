@@ -1,0 +1,46 @@
+models:
+  - name: slv_sessions
+    description: One row per session per day.
+    columns:
+      - name: session_key
+        description: Hash of visitor ID, visit ID and date.
+        data_tests: [not_null, unique]
+      - name: session_date
+        description: Google's reporting day, in the shop's time zone (Pacific).
+        data_tests: [not_null]
+      - name: started_at_utc
+        description: Start time in UTC. Its date can differ from session_date, so use session_date for daily reports.
+        data_tests: [not_null]
+      - name: device_category
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [desktop, mobile, tablet]
+
+  - name: slv_hits
+    description: One row per hit (page view or event).
+    columns:
+      - name: hit_key
+        description: Hash of session_key and hit number.
+        data_tests: [not_null, unique]
+      - name: session_key
+        data_tests:
+          - not_null
+          - relationships: # every hit must belong to a session
+              arguments:
+                to: ref('slv_sessions')
+                field: session_key
+      - name: hit_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [PAGE, EVENT]
+      - name: action_type
+        description: Google's ecommerce action code, for example 3 = add to cart and 6 = purchase.
+        data_tests: [not_null]
+      - name: event_category
+        description: "\"Unknown\" on page views and on events without a category. Use hit_type to tell them apart."
+      - name: transaction_id
+        description: Not unique. The same order ID can be recorded more than once.
+      - name: transaction_revenue_usd
+        description: Amount recorded on this hit, NULL if none. For official revenue use slv_sessions.revenue_usd.

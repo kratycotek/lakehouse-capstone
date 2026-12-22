@@ -43,3 +43,47 @@ if that was built with older rules, and we log a warning.
 **Why:** one bad day shouldn't hold back the others, and a missing day would look like a day with no sales.
 
 Details for 5 and 6, and what 0, NULL and "Unknown" mean per column: [silver-design.md](silver-design.md).
+
+# Business decisions
+These change what the numbers mean, so each has an example. Figures are from 30 November to 2 December 2016.
+
+## 7. Silver stores the ecommerce action as Google's code only
+**Decision:** `slv_hits.action_type` keeps the code. If names are needed, they go in a separate dimension that every fact
+table can share, not in silver.
+
+**Example:** add to cart is stored as `3` and a purchase as `6`.
+
+**Why:** naming the actions is a business choice. Kept in one dimension, a name can change without rebuilding silver.
+The project guide lists this dimension in gold as `dim_ecommerce_action`.
+
+**Remember:** don't count orders with `action_type = '6'`. That gives 310 hits, because confirmation pages repeat, but only
+152 transactions were recorded.
+
+## 8. Missing event text is "Unknown", also on page views
+**Decision:** `event_category` and `event_action` are "Unknown" whenever Google gives no text.
+
+**Example:** opening `/home` is a page view, so its event category is "Unknown".
+
+**Why:** in this project NULL means "could not be measured", which would be wrong here.
+
+**Remember:** filter on `hit_type = 'EVENT'` first. Of 43,798 hits with an "Unknown" category, only 500 are events.
+
+## 9. A hit without an order amount has NULL revenue, not 0
+**Decision:** `transaction_revenue_usd` is NULL when the hit recorded no amount.
+
+**Example:** one visitor's $25.98 order shows its confirmation page twice, and only the first has the amount. With 0 on the
+second, the average order would be $12.99 instead of $25.98.
+
+**Why:** 0 would look like a second, free order.
+
+## 10. Official revenue is the session total
+**Decision:** every revenue report uses `slv_sessions.revenue_usd`. Revenue on hits is only for looking at single orders.
+
+**Example:** order `ORD201612022292` was recorded twice, with $35.99 and $121.98. Added up that is $157.97, but Google's
+total for the visit is $151.97. We report $151.97.
+
+**Why:** Power BI and the agent must give the same answer. Over the three days the two methods give $25,116.79 (sessions)
+and $25,133.79 (hits). The $17 comes from 4 visits where one order ID was recorded twice. We don't know why Google's
+totals are lower there.
+
+**Remember:** an order ID is not unique: 152 recorded transactions, 148 order IDs.
