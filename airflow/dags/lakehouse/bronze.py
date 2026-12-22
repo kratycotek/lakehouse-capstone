@@ -50,15 +50,19 @@ def to_bronze(data: pa.Table, day: dt.date, batch_id: str) -> pa.Table:
     }
     for name, value in extra.items():
         data = data.append_column(name, pa.repeat(value, data.num_rows))
-    return data
+    # BigQuery marks lists as "never null". Iceberg can't add such a column to a table that has rows.
+    return data.cast(pa.schema([field.with_nullable(True) for field in data.schema]))
 
 
 def ensure_sessions_table(catalog: Catalog, schema: pa.Schema) -> Table:
-    """Return the sessions table. The first time, create it with one partition per month."""
+    """Return the sessions table, created if missing and with any new columns added."""
     if not catalog.table_exists(SESSIONS):
         table = catalog.create_table(SESSIONS, schema=schema)
         with table.update_spec() as spec:
-            spec.add_field("date", MonthTransform(), "date_month")
+            spec.add_field("date", MonthTransform(), "date_month")  # one partition per month
+    table = catalog.load_table(SESSIONS)
+    with table.update_schema() as update:
+        update.union_by_name(schema)  # adds new columns; rows loaded earlier show NULL for them
     return catalog.load_table(SESSIONS)
 
 

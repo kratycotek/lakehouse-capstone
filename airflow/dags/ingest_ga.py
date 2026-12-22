@@ -4,6 +4,8 @@ import datetime as dt
 
 from airflow.sdk import Asset, dag, task
 
+from lakehouse.bronze import load_day
+
 
 @dag(
     schedule="@daily",
@@ -13,19 +15,17 @@ from airflow.sdk import Asset, dag, task
 )
 def ingest_ga():
     @task(
-        pool="bronze_writer",  # one slot: only one day is written at a time, in backfills too
+        pool="bronze_writer",
         retries=3,
         retry_delay=dt.timedelta(minutes=1),
-        retry_exponential_backoff=2,  # each wait is about twice the one before
+        retry_exponential_backoff=2,
         execution_timeout=dt.timedelta(minutes=10),
-        outlets=[Asset("bronze_sessions")],  # later, this triggers silver and gold
+        outlets=[Asset("bronze_sessions")],
     )
     def load(day: str) -> int:
-        from lakehouse.bronze import load_day  # imported here so that parsing the DAG stays fast
-
         return load_day(dt.date.fromisoformat(day))
 
-    load("{{ ds }}")  # Airflow replaces this with the run's date, like "2016-12-01"
+    load("{{ ds }}")
 
 
 ingest_ga()
