@@ -1,0 +1,28 @@
+# PostgreSQL: metadata for Airflow, Lakekeeper and DuckLake, plus the serving database for Power BI.
+services:
+  postgres:
+    image: postgres:17.12-trixie
+    restart: unless-stopped
+    shm_size: 128mb
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?POSTGRES_SUPERUSER_PASSWORD is not set in .env}
+      AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD:?AIRFLOW_DB_PASSWORD is not set in .env}
+      LAKEKEEPER_DB_PASSWORD: ${LAKEKEEPER_DB_PASSWORD:?LAKEKEEPER_DB_PASSWORD is not set in .env}
+      DUCKLAKE_DB_PASSWORD: ${DUCKLAKE_DB_PASSWORD:?DUCKLAKE_DB_PASSWORD is not set in .env}
+      SERVING_DB_PASSWORD: ${SERVING_DB_PASSWORD:?SERVING_DB_PASSWORD is not set in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d:ro # runs only when pgdata is empty
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+      start_interval: 2s
+
+volumes:
+  pgdata:
+    name: lakehouse_pgdata

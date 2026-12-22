@@ -1,0 +1,73 @@
+# Airflow 3. Three long-running processes share one configuration block (the &airflow anchor).
+x-airflow: &airflow
+  build:
+    context: ..
+    dockerfile: airflow/Dockerfile
+  image: lakehouse-airflow:3.4.1
+  user: "${AIRFLOW_UID:-1000}:0" # your own user ID, so the container can read your Google login file
+  restart: unless-stopped
+  environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor # tasks run inside the scheduler container
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD}@postgres:5432/airflow
+    # Tasks report their state to the API server, signing each call with the shared JWT secret.
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-apiserver:8080/execution/
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:?AIRFLOW_JWT_SECRET is not set in .env}
+    # No login: everyone who opens the UI is admin. Acceptable only because the port is localhost-only.
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+    # Lets DAGs use "from lakehouse import ...", the same import as on your machine.
+    PYTHONPATH: /opt/airflow/dags
+    GOOGLE_APPLICATION_CREDENTIALS: /opt/gcloud/adc.json
+    GOOGLE_CLOUD_PROJECT: ${GCP_PROJECT_ID:?GCP_PROJECT_ID is not set in .env}
+  volumes:
+    - ./dags:/opt/airflow/dags:ro
+    - type: bind
+      source: ${HOME}/.config/gcloud/application_default_credentials.json
+      target: /opt/gcloud/adc.json
+      read_only: true
+      bind:
+        create_host_path: false # fail if the login file is missing, instead of creating a folder
+    - airflowlogs:/opt/airflow/logs
+  depends_on:
+    airflow-init:
+      condition: service_completed_successfully
+
+services:
+  # Runs once and exits: creates or upgrades Airflow's tables, then the pool that limits bronze writers.
+  airflow-init:
+    <<: *airflow
+    restart: "no"
+    command: ["bash", "-c", "airflow db migrate && airflow pools set bronze_writer 1 'One Iceberg writer at a time'"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      lakekeeper-init:
+        condition: service_completed_successfully
+
+  # Web UI, and the API that running tasks report to.
+  airflow-apiserver:
+    <<: *airflow
+    command: ["api-server"]
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+      start_interval: 5s
+
+  # Decides what runs and when, and runs it.
+  airflow-scheduler:
+    <<: *airflow
+    command: ["scheduler"]
+
+  # Reads the Python files in dags/ and saves the parsed DAGs to Postgres.
+  airflow-dag-processor:
+    <<: *airflow
+    command: ["dag-processor"]
+
+volumes:
+  airflowlogs:
+    name: lakehouse_airflowlogs
