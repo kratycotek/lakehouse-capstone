@@ -5,6 +5,7 @@ select
     hit.hitNumber as hit_number,
     date as session_date, -- the session's reporting day (Pacific)
     to_timestamp(visitStartTime + hit.time / 1000) at time zone 'UTC' as hit_at_utc, -- hit.time is milliseconds since the session started
+    hit.time as ms_since_session_start,
     hit.type as hit_type,
 
     -- Page
@@ -23,6 +24,8 @@ select
     -- Order. Only for looking at single orders: official revenue is slv_sessions.revenue_usd.
     hit.transaction.transactionId as transaction_id,
     cast(hit.transaction.transactionRevenue / 1e6 as decimal(12, 2)) as transaction_revenue_usd, -- NULL when this hit recorded no amount
+    cast(hit.transaction.transactionTax / 1e6 as decimal(12, 2)) as transaction_tax_usd,
+    cast(hit.transaction.transactionShipping / 1e6 as decimal(12, 2)) as transaction_shipping_usd,
 
     _batch_id as bronze_batch_id
 from {{ ref('stg_hits') }}
