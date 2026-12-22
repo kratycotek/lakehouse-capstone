@@ -1,42 +1,21 @@
-"""Write one day of sessions to the Iceberg bronze table and record the result."""
+"""Load one day of sessions into the Iceberg bronze table."""
 
 import datetime as dt
 import uuid
 
 import pyarrow as pa
 import pyarrow.compute as pc
-from pyiceberg.catalog import Catalog, load_catalog
+from pyiceberg.catalog import Catalog
 from pyiceberg.expressions import EqualTo
 from pyiceberg.table import Table
 from pyiceberg.transforms import MonthTransform
 
-from lakehouse.extract import count_source_rows, extract_day, source_table
+from lakehouse.bronze.audit import record_audit
+from lakehouse.bronze.extract import count_source_rows, extract_day, source_table
+from lakehouse.catalog import get_catalog
 
 NAMESPACE = "ga"
 SESSIONS = "ga.sessions"
-AUDIT = "ga.load_audit"
-
-AUDIT_SCHEMA = pa.schema(
-    [
-        ("batch_id", pa.string()),
-        ("day", pa.date32()),
-        ("source_rows", pa.int64()),
-        ("loaded_rows", pa.int64()),
-        ("status", pa.string()),
-        ("recorded_at", pa.timestamp("us", tz="UTC")),
-    ]
-)
-
-
-def get_catalog() -> Catalog:
-    """Connect to Lakekeeper."""
-    return load_catalog(
-        "lakekeeper",
-        type="rest",
-        uri="http://lakekeeper:8181/catalog",
-        warehouse="bronze",
-        **{"header.X-Iceberg-Access-Delegation": "vended-credentials"},  # ask for temporary STS keys
-    )
 
 
 def to_bronze(data: pa.Table, day: dt.date, batch_id: str) -> pa.Table:
@@ -73,19 +52,6 @@ def replace_day(table: Table, data: pa.Table, day: dt.date) -> None:
 
 def count_day(table: Table, day: dt.date) -> int:
     return table.scan(row_filter=EqualTo("date", day), selected_fields=("date",)).to_arrow().num_rows
-
-
-def record_audit(catalog: Catalog, batch_id: str, day: dt.date, source_rows: int, loaded_rows: int) -> None:
-    row = {
-        "batch_id": batch_id,
-        "day": day,
-        "source_rows": source_rows,
-        "loaded_rows": loaded_rows,
-        "status": "ok" if source_rows == loaded_rows else "mismatch",
-        "recorded_at": dt.datetime.now(dt.UTC),
-    }
-    table = catalog.create_table_if_not_exists(AUDIT, schema=AUDIT_SCHEMA)
-    table.append(pa.Table.from_pylist([row], schema=AUDIT_SCHEMA))
 
 
 def load_day(day: dt.date) -> int:

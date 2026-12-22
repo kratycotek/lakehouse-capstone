@@ -1,0 +1,92 @@
+# Silver design
+
+Approved on 2026-12-22. Numbers come from all 319,982 sessions, November 2016 to February 2017.
+
+## Summary
+- Silver has three tables: `slv_sessions`, `slv_hits` and `slv_hit_products`, built with dbt from bronze.
+- A control table records what each day was built from. A day is rebuilt only if its bronze data or our SQL changed.
+- Every day is built and tested in a candidate area first. Good days are published. Bad days fail the run and keep
+  their previous version.
+- The `transform` DAG runs when bronze gets new data, and every hour to catch SQL changes and earlier failures.
+- Empty values become 0, NULL or "Unknown", depending on what empty means for that column.
+
+## Control table
+`load_control` is a history of what was published. Rows are only added, never changed.
+
+| Column | Meaning |
+|---|---|
+| `layer` | silver or gold |
+| `day` | the day that was processed |
+| `bronze_batch_id` | which bronze load it was built from |
+| `rules_version` | fingerprint of the SQL that built it, ignoring comments and layout |
+| `status` | published or failed |
+| `row_count`, `run_id`, `recorded_at` | for tracing problems |
+
+**A day needs work when its latest `published` row doesn't match the current batch ID and rules version**, or when it has
+no `published` row. Only the latest one counts, so undoing a SQL change also causes a rebuild.
+
+| Event | What differs | Result |
+|---|---|---|
+| New day | no row | build that day |
+| Bronze day replaced | batch ID | rebuild that day |
+| Silver SQL changed | rules version | rebuild every day |
+| SQL change undone | rules version | rebuild every day |
+| Last run failed or crashed | latest published row is missing or old | try again |
+| Nothing changed | nothing | do nothing |
+
+Gold uses the same rule. Its version includes silver's, so a silver change also rebuilds gold.
+
+## Check before publishing
+1. Find the days that need work.
+2. Build them in a separate candidate area.
+3. Test the candidates.
+4. Copy them into silver, replacing those days.
+5. Add the `published` row last. A crash before this step means the days are done again.
+
+**Each day passes or fails on its own.** Good days are published. A bad day keeps its previous good version, gets a
+`failed` row, and makes the run fail so that someone looks at it. Gold still runs for the good days.
+
+**After a SQL change, a bad day stays on the old rules** while the others move to the new ones. Gold keeps using that old
+version, and the run logs a warning naming the day. Leaving the day out would look like a day with no sales.
+
+## Fingerprint
+Parse the SQL with `sqlglot` and hash the parsed form, not the text. Comments, spaces and keyword case then don't count, but any
+change in logic does. A regex was tested too: it missed two real changes inside quoted text and reacted to harmless
+spacing.
+
+## When it runs
+| Trigger | Catches |
+|---|---|
+| New bronze data (asset event) | new and replaced days |
+| Every hour | SQL changes and earlier failures |
+
+The first step only asks the control table whether there is work. If not, the run ends there.
+New bronze days go first, then rebuilds of older days, so a rebuild never delays fresh data.
+
+Bronze and transform are separate DAGs because `ingest_ga` stops after its last date, handles one day per run, and
+must not download again when only SQL changes.
+
+## Tests on the candidates
+| What could go wrong | Test |
+|---|---|
+| Duplicate session | `session_key` is unique and not null |
+| Rows lost or multiplied | sessions, hits and products match the counts in bronze |
+| Money converted wrongly | daily revenue matches bronze |
+| Orphans | every hit has a session, every product has a hit |
+
+## What empty means
+Rule: use 0 when nothing happened, NULL when it could not be measured, "Unknown" when text is missing.
+
+| Column | Empty in source | Silver | Why |
+|---|---|---|---|
+| `transactions`, `revenue_usd` | 98.8% | 0 | no order; both are always empty together |
+| `bounces` | 51.4% | 0 | not a bounce |
+| `new_visits` | 22.3% | 0 | returning visitor; matches `visitNumber` exactly |
+| `pageviews` | 27 sessions | 0 | only events, no page |
+| `time_on_site_s` | 48.7% | NULL | not measured; 99.8% of these are bounces |
+| `city`, `region`, `campaign`, ... | varies | "Unknown" | missing text |
+| `sales_region` | 24.0% | "Unknown" | no custom dimension on the session |
+| `medium = (none)` | not empty | "(none)" | real value: direct traffic |
+
+The source never contains 0 for time on site, orders or revenue, so turning empty into 0 hides nothing.
+Averages of `time_on_site_s` leave out sessions that were not measured, and must say so.

@@ -29,3 +29,17 @@ says bronze mirrors the source schema, which is the rule we follow. A full day i
 keep them and fail, because the counts don't match.
 
 **Why:** an empty answer may be a mistake at the source, and it must never delete good data.
+
+## 5. Silver and gold run in their own DAG, driven by a control table
+**Decision:** `transform` is separate from `ingest_ga`. It runs on new bronze data and every hour, and rebuilds only the
+days whose bronze data or SQL changed. Comments and formatting don't count as a change.
+
+**Why:** nobody has to remember to start a rebuild, and a SQL change never downloads bronze again.
+
+## 6. Each day passes or fails on its own
+**Decision:** days are tested before they are published. Good days go through. A bad day keeps its previous version, even
+if that was built with older rules, and we log a warning.
+
+**Why:** one bad day shouldn't hold back the others, and a missing day would look like a day with no sales.
+
+Details for 5 and 6, and what 0, NULL and "Unknown" mean per column: [silver-design.md](silver-design.md).
