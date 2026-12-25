@@ -17,8 +17,12 @@ def ensure_table(con: duckdb.DuckDBPyConnection) -> None:
 
 
 def bronze_batches(con: duckdb.DuckDBPyConnection) -> dict[dt.date, str]:
-    """Return the current batch ID of every day in bronze."""
-    return dict(con.execute("SELECT date, max(_batch_id) FROM bronze.ga.sessions GROUP BY date").fetchall())
+    """Return the current batch ID of every day in bronze. Before the first load there are none."""
+    try:
+        rows = con.execute("SELECT date, max(_batch_id) FROM bronze.ga.sessions GROUP BY date").fetchall()
+    except duckdb.CatalogException:  # the table doesn't exist yet
+        return {}
+    return dict(rows)
 
 
 def last_published(con: duckdb.DuckDBPyConnection) -> dict[dt.date, tuple[str, str]]:

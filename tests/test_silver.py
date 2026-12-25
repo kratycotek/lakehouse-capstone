@@ -47,7 +47,7 @@ def run(monkeypatch):
     run.extra = ""
 
     def fake_dbt(days):
-        for table in build.TABLES:
+        for table in dbt.TABLES:
             values = ", ".join(f"(DATE '{day}')" for day in days)
             con.execute(
                 f"CREATE OR REPLACE TABLE silver.candidates.{table} AS "
@@ -69,45 +69,47 @@ def to_build(run):
 
 def test_nothing_to_do_after_publishing(run):
     assert to_build(run) == (DAYS, [])
-    assert build.build_days(run, DAYS) == []
+    build.publish_good_days(run, DAYS)
+    assert run.failed == []
     assert to_build(run) == ([], [])
 
 
 def test_only_the_bad_day_is_held_back(run):
     run.bad = {DAYS[2]}
-    assert build.build_days(run, DAYS) == [DAYS[2]]
+    build.publish_good_days(run, DAYS)
+    assert run.failed == [DAYS[2]]
     assert sorted(silver(run)) == [DAYS[0], DAYS[1], DAYS[3]]
     assert to_build(run) == ([DAYS[2]], [])  # tried again next time
 
 
 def test_a_bad_day_keeps_its_previous_version(run):
-    build.build_days(run, DAYS)
+    build.publish_good_days(run, DAYS)
     run.version, run.bad = "v2", {DAYS[0]}
-    build.build_days(run, DAYS)
+    build.publish_good_days(run, DAYS)
     assert silver(run) == {DAYS[0]: "v1", DAYS[1]: "v2", DAYS[2]: "v2", DAYS[3]: "v2"}
     assert to_build(run) == ([], [DAYS[0]])
 
 
 def test_new_data_or_undone_sql_causes_a_rebuild(run):
-    build.build_days(run, DAYS)
+    build.publish_good_days(run, DAYS)
     run.batches[DAYS[1]] = "batch2"
     assert to_build(run) == ([], [DAYS[1]])
     run.version = "v2"
-    build.build_days(run, DAYS)
+    build.publish_good_days(run, DAYS)
     run.version = "v1"
     assert to_build(run) == ([], DAYS)
 
 
 def test_a_new_column_is_added(run):
-    build.build_days(run, DAYS)
+    build.publish_good_days(run, DAYS)
     run.version, run.extra = "v2", ", 1 AS added"
-    build.build_days(run, DAYS[:1])
+    build.publish_good_days(run, DAYS[:1])
     rows = run.con.execute("SELECT added FROM silver.ga.slv_hits ORDER BY session_date").fetchall()
     assert rows == [(1,), (None,), (None,), (None,)]
 
 
 def test_a_crash_while_publishing_changes_nothing(run, monkeypatch):
-    build.build_days(run, DAYS)
+    build.publish_good_days(run, DAYS)
     run.version = "v2"
 
     def crash(*args):
@@ -115,7 +117,7 @@ def test_a_crash_while_publishing_changes_nothing(run, monkeypatch):
 
     monkeypatch.setattr(control, "record", crash)
     with pytest.raises(RuntimeError):
-        build.build_days(run, DAYS)
+        build.publish_good_days(run, DAYS)
     assert set(silver(run).values()) == {"v1"}
 
 
@@ -126,3 +128,42 @@ def test_dbt_tests_are_not_part_of_the_rules(monkeypatch):
     ]
     monkeypatch.setattr(dbt, "_run", lambda *args: results)
     assert dbt.compile_models() == {"slv_hits": SQL}
+
+
+def test_stops_when_the_sql_looks_wrong(run):
+    run.bad = set(DAYS)
+    with pytest.raises(RuntimeError, match="mistake in the SQL"):
+        build.publish_good_days(run, DAYS)
+    assert len(run.failed) == build.MAX_BAD_DAYS
+
+
+@pytest.mark.parametrize(
+    ("table", "later"),
+    [
+        ("slv_sessions", ("slv_hits", "slv_hit_products")),
+        ("slv_hits", ("slv_hit_products",)),
+        ("slv_hit_products", ()),
+    ],
+)
+def test_a_table_skips_tests_that_need_a_later_table(monkeypatch, table, later):
+    calls = []
+    done = {
+        "unique_id": f"model.lakehouse.{table}",
+        "status": "success",
+        "message": "OK",
+        "execution_time": 0.1,
+    }
+    monkeypatch.setattr(dbt, "_run", lambda *args: calls.append(args) or [done])
+    assert dbt.build_candidates(DAYS, table) == []
+    excluded = calls[0][calls[0].index("--exclude") + 1 :] if "--exclude" in calls[0] else ()
+    assert excluded == later
+
+
+def test_the_warning_is_logged_when_it_stops_early(run, monkeypatch, caplog):
+    build.publish_good_days(run, DAYS)
+    monkeypatch.setattr(build, "connect", lambda: run.con)
+    run.bad = set(DAYS)
+    plan = {"run_id": "run2", "version": "v2", "batches": {str(day): "batch1" for day in DAYS}}
+    with pytest.raises(RuntimeError, match="mistake in the SQL"):
+        build.publish_days(plan, all_tables_passed=False)
+    assert caplog.text.count("still shows its previous version") == build.MAX_BAD_DAYS
