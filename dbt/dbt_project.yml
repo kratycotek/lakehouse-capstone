@@ -11,7 +11,7 @@ models:
     silver:
       +database: silver
       +materialized: table
-      +schema: ga
+      +schema: "{{ var('silver_schema', 'ga') }}" # the pipeline builds in "candidates" first, then publishes to "ga"
     gold:
       +database: gold
       +materialized: table

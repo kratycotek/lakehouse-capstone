@@ -38,10 +38,13 @@ Gold uses the same rule. Its version includes silver's, so a silver change also 
 
 ## Check before publishing
 1. Find the days that need work.
-2. Build them in a separate candidate area.
+2. Build them in a separate candidate area, `silver.candidates`.
 3. Test the candidates.
-4. Copy them into silver, replacing those days.
-5. Add the `published` row last. A crash before this step means the days are done again.
+4. In **one transaction**, replace those days in all three silver tables and add their `published` rows. If anything goes
+   wrong, all of it is undone, so silver and the control table can never disagree.
+
+If a test fails, dbt doesn't say which day caused it. So the days are split in half and tested again, until the bad days
+stand alone. This only happens when something fails.
 
 **Each day passes or fails on its own.** Good days are published. A bad day keeps its previous good version, gets a
 `failed` row, and makes the run fail so that someone looks at it. Gold still runs for the good days.
@@ -50,6 +53,9 @@ Gold uses the same rule. Its version includes silver's, so a silver change also 
 version, and the run logs a warning naming the day. Leaving the day out would look like a day with no sales.
 
 ## Fingerprint
+All three silver tables share one fingerprint, so they are always rebuilt together and never mix versions within a day.
+It covers the staging models and macros too, but not the tests: changing a test doesn't rebuild anything.
+
 Parse the SQL with `sqlglot` and hash the parsed form, not the text. Comments, spaces and keyword case then don't count, but any
 change in logic does. A regex was tested too: it missed two real changes inside quoted text and reacted to harmless
 spacing.

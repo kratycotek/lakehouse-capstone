@@ -1245,6 +1245,7 @@ dependencies = [
     { name = "google-cloud-bigquery", extra = ["bqstorage"] },
     { name = "pyarrow" },
     { name = "pyiceberg", extra = ["pyarrow", "pyiceberg-core"] },
+    { name = "sqlglot" },
 ]
 
 [package.dev-dependencies]
@@ -1262,6 +1263,7 @@ requires-dist = [
     { name = "google-cloud-bigquery", extras = ["bqstorage"], specifier = "==3.47.1" },
     { name = "pyarrow", specifier = "==25.0.1" },
     { name = "pyiceberg", extras = ["pyarrow", "pyiceberg-core"], specifier = "==0.12.0" },
+    { name = "sqlglot", specifier = "==30.41.0" },
 ]
 
 [package.metadata.requires-dev]
