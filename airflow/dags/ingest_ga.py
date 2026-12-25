@@ -4,6 +4,7 @@ import datetime as dt
 
 from airflow.sdk import Asset, dag, task
 
+from lakehouse.alerts import log_failure
 from lakehouse.bronze import load_day
 
 
@@ -12,6 +13,7 @@ from lakehouse.bronze import load_day
     start_date=dt.datetime(2016, 11, 30, tzinfo=dt.UTC),
     end_date=dt.datetime(2016, 12, 2, tzinfo=dt.UTC),
     catchup=True,  # the dates are in the past, so create the runs we "missed"
+    default_args={"on_failure_callback": log_failure},  # applies to every task in this DAG
 )
 def ingest_ga():
     @task(

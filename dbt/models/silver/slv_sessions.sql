@@ -23,13 +23,16 @@ select
 
     -- Place
     {{ or_unknown('geoNetwork.continent') }} as continent,
+    {{ or_unknown('geoNetwork.subContinent') }} as subcontinent,
     {{ or_unknown('geoNetwork.country') }} as country,
     {{ or_unknown('geoNetwork.region') }} as region,
+    {{ or_unknown('geoNetwork.metro') }} as metro,
     {{ or_unknown('geoNetwork.city') }} as city,
     -- customDimensions is a list of numbered slots. The shop stores its sales region in slot 4.
     {{ or_unknown('list_filter(customDimensions, slot -> slot.index = 4)[1].value') }} as sales_region,
 
     -- What happened. 0 = it didn't happen, NULL = it couldn't be measured.
+    coalesce(totals.visits, 0) as visits, -- the guide counts sessions where this is 1
     coalesce(totals.pageviews, 0) as pageviews,
     coalesce(totals.hits, 0) as hits,
     totals.timeOnSite as time_on_site_s,
