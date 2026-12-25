@@ -119,15 +119,14 @@ about $212,600 of $522,575 (41%) is in flagged visits that Google credits to ano
 
 **Remember:** the flag is not proof. Google also sets it when two visits in a row have the same source.
 
-## 14. Reports by channel, never by source or medium
-**Decision:** `source`, `medium` and `campaign` stay in silver, but channel reports use `channel` only.
+## 14. Reports by channel, not by source or medium
+**Decision:** Google's data is authoritative, so we store `channel`, `source`, `medium` and `campaign` as given. Only missing text becomes "Unknown".
+Reports use `channel`.
 
 **Example:** on 18 November 98% of Organic Search visits have the source "(direct)", on 19 November 0%, and on 20 November 97%.
 
-**Why:** the source is missing for whole days at a time, so this is a fault in the data and not visitor behaviour. From
-November to February 94 days are affected and 26 are not, with nothing in between. The channel is still right: 6,545 of the
-8,561 affected Paid Search visits have a Google ad click ID, and all 23,023 affected Referral visits have the page that
-linked to us. Google doesn't document the cause.
+**Why:** visits from Google search have the channel Organic Search on all 120 days. The source isn't as steady: on 94 days the value "google" never
+appears, and those visits say "(direct)", although 88% of the search visits came from a Google page. A report by source would
+show search traffic disappearing and coming back. The reason is unknown. Details: [data-findings.md](data-findings.md).
 
-**Remember:** campaign names are lost too. On the affected days no Paid Search visit has one, so campaign reports must say
-that they are incomplete. For Referral the source is often missing on normal days as well.
+**Remember:** on those days no Paid Search visit has a campaign name, so campaign reports must say that they are incomplete.

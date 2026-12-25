@@ -8,26 +8,40 @@ What we decided because of them is in [decisions.md](decisions.md).
 
 | # | Finding | Period | Decision |
 |---|---|---|---|
-| 1 | The traffic source is missing for whole days at a time | 4 months | 14 |
+| 1 | On 94 of 120 days, visits from Google are recorded with the source "(direct)" | 4 months | 14 |
 | 2 | 41% of revenue is in visits flagged as direct that Google credits to another channel | 4 months | 13 |
 | 3 | An order ID is not unique | 3 days | 12 |
 | 4 | Revenue from hits is $17 higher than from visits | 3 days | 10 |
 | 5 | 92% of product rows were only shown on a page | 3 days | 11 |
 | 6 | 28% of visits fall on another date in UTC | 4 months | silver-design.md |
 
-## 1. The traffic source is missing for whole days
-On 94 of the 120 days, at least 96% of Organic Search visits and all Paid Search visits have the source "(direct)". On the
-other 26 days none do. There is nothing in between: 18 November 98%, 19 November 0%, 20 November 97%.
+## 1. On 94 days, visits from Google are recorded with the source "(direct)"
+On 94 of the 120 days, the source "google" doesn't appear at all. On the other 26 days it appears 27,396 times. There is
+nothing in between.
 
-Visitors don't behave like that, so it is a fault in the data. The channel is still right: 6,545 of the 8,561 affected Paid
-Search visits have a Google ad click ID. Campaign names are lost on those days too. **Cause: unknown.** We found nothing in
-Google's documentation.
+These visits did come from Google search. Compare Organic Search visits on both kinds of days:
+
+| | 94 days without "google" | 26 days with "google" |
+|---|---|---|
+| Visits | 97,485 | 25,663 |
+| Source "(direct)" | 95,798 | 0 |
+| Source is another search engine, such as Yahoo | 1,687 | 363 |
+| The previous page was a Google page | 88% | 89% |
+| Bought something | 0.93% | 0.74% |
+| Pages viewed by buyers | 28.5 | 28.6 |
+
+**Could people have bought straight from the search page?** The data doesn't support it: 99% of these visits bought nothing,
+and buyers viewed as many pages in the shop as on the other days.
+
+**What it means:** Google's channel says how the visit arrived. The source has a different value on these days for the same
+kind of visit. For Paid Search the campaign name is missing too. We keep both columns as Google gives them.
+**Why it differs is unknown.** We found nothing about it in Google's documentation.
 
 ```sql
 -- bigquery
 SELECT date,
-  ROUND(COUNTIF(channelGrouping = 'Organic Search' AND trafficSource.source = '(direct)')
-    / COUNTIF(channelGrouping = 'Organic Search'), 2) AS search_without_source
+  COUNTIF(trafficSource.source = 'google') AS source_google,
+  COUNTIF(channelGrouping = 'Organic Search') AS search_visits
 FROM `bigquery-public-data.google_analytics_sample.ga_sessions_*`
 WHERE _TABLE_SUFFIX BETWEEN '20161101' AND '20170228'
 GROUP BY date ORDER BY date
