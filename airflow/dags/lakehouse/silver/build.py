@@ -1,66 +1,111 @@
-"""Bring silver up to date: build what changed, test it, and publish only what passed."""
+"""Bring silver up to date. The transform DAG runs these steps as separate tasks:
+
+find_days -> build_table (once per table) -> publish_days
+"""
 
 import datetime as dt
 import logging
-import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import duckdb
 
 from lakehouse.lake import connect
 from lakehouse.silver import control
-from lakehouse.silver.dbt import build_candidates, compile_models
+from lakehouse.silver.dbt import TABLES, build_candidates, compile_models
 from lakehouse.silver.fingerprint import rules_version
 
 log = logging.getLogger(__name__)
 
-TABLES = ("slv_sessions", "slv_hits", "slv_hit_products")
+MAX_BAD_DAYS = 3  # this many looks like a mistake in the SQL, not in the data
 
 
 @dataclass
 class Run:
     con: duckdb.DuckDBPyConnection
-    batches: dict[dt.date, str]  # read before building: if bronze changes meanwhile, the next run notices
+    batches: dict[dt.date, str]  # the days to build, and the bronze load each one is built from
     version: str
     run_id: str
+    failed: list[dt.date] = field(default_factory=list)
 
 
-def build_silver() -> None:
+def find_days(run_id: str) -> dict | None:
+    """Return the days that are in bronze but not finished in silver, or None if there are none.
+
+    The result is plain text, because Airflow passes it from task to task. Reading the bronze loads here, before
+    building, means that if bronze changes meanwhile, the next run notices.
+    """
     con = connect()
     control.ensure_table(con)
     models = compile_models()
     if set(models) != set(TABLES):  # otherwise a new model would be built but never published
         raise RuntimeError(f"TABLES in build.py doesn't match the silver models in dbt: {sorted(models)}")
-    run = Run(con, control.bronze_batches(con), rules_version(models), uuid.uuid4().hex)
-    published = control.last_published(con)
-    new, changed = control.days_to_build(run.batches, published, run.version)
-    log.info("Silver rules %s: %s new day(s), %s changed day(s)", run.version, len(new), len(changed))
-
-    failed = []
-    for days in (new, changed):  # new data first, so a rebuild never delays it
-        if days:
-            failed += build_days(run, days)
-
-    for day in failed:
-        if day in published:
-            log.warning("%s still shows its previous version, built with rules %s", day, published[day][1])
-    if failed:
-        raise RuntimeError(f"{len(failed)} day(s) failed their checks: {', '.join(map(str, failed))}")
+    version = rules_version(models)
+    batches = control.bronze_batches(con)
+    new, changed = control.days_to_build(batches, control.last_published(con), version)
+    log.info("Silver rules %s: %s new day(s), %s changed day(s)", version, len(new), len(changed))
+    if not new and not changed:
+        return None
+    days = sorted(new + changed)
+    log.info("To build: %s", ", ".join(map(str, days)))
+    return {"run_id": run_id, "version": version, "batches": {str(day): batches[day] for day in days}}
 
 
-def build_days(run: Run, days: list[dt.date]) -> list[dt.date]:
+def build_table(plan: dict, table: str) -> None:
+    """Build and test one table in silver.candidates, for all days in the plan."""
+    if problems := build_candidates(_days(plan), table):
+        raise RuntimeError(f"{table} failed: {'; '.join(problems)}")
+
+
+def publish_days(plan: dict, all_tables_passed: bool) -> None:
+    """Publish the candidates. If a table failed, publish only the good days and raise an error for the bad ones."""
+    con = connect()
+    batches = {dt.date.fromisoformat(day): batch for day, batch in plan["batches"].items()}
+    run = Run(con, batches, plan["version"], plan["run_id"])
+    previous = control.last_published(con)
+    if all_tables_passed:
+        publish(run, list(batches))
+        return
+    try:
+        publish_good_days(run, list(batches))
+    finally:  # also when it stopped early
+        for day in run.failed:
+            if day in previous:
+                log.warning("%s still shows its previous version, built with rules %s", day, previous[day][1])
+    if run.failed:
+        raise RuntimeError(_failure_message(run.failed))
+
+
+def build_silver(run_id: str) -> None:
+    """Do all steps at once, without Airflow."""
+    if plan := find_days(run_id):
+        publish_days(plan, all_tables_passed=False)  # no tables built yet, so this builds them all
+
+
+def _failure_message(failed: list[dt.date]) -> str:
+    return f"{len(failed)} day(s) failed their checks: {', '.join(map(str, failed))}"
+
+
+def _days(plan: dict) -> list[dt.date]:
+    return [dt.date.fromisoformat(day) for day in plan["batches"]]
+
+
+def publish_good_days(run: Run, days: list[dt.date]) -> None:
     """Build and publish these days. If a check fails, split them in half until the bad days stand alone."""
     problems = build_candidates(days)
     if not problems:
         publish(run, days)
-        log.info("Published %s", ", ".join(map(str, days)))
-        return []
-    if len(days) == 1:
-        log.error("%s failed: %s", days[0], "; ".join(problems))
-        control.record(run.con, days[0], run.batches[days[0]], run.version, "failed", None, run.run_id)
-        return days
-    middle = len(days) // 2
-    return build_days(run, days[:middle]) + build_days(run, days[middle:])
+        return
+    if len(days) > 1:
+        middle = len(days) // 2
+        publish_good_days(run, days[:middle])
+        publish_good_days(run, days[middle:])
+        return
+    day = days[0]
+    log.error("%s failed: %s", day, "; ".join(problems))
+    control.record(run.con, day, run.batches[day], run.version, "failed", None, run.run_id)
+    run.failed.append(day)
+    if len(run.failed) == MAX_BAD_DAYS:
+        raise RuntimeError(f"Stopped: {_failure_message(run.failed)}. This looks like a mistake in the SQL.")
 
 
 def publish(run: Run, days: list[dt.date]) -> None:
@@ -84,6 +129,7 @@ def publish(run: Run, days: list[dt.date]) -> None:
     except Exception:
         con.rollback()
         raise
+    log.info("Published %s", ", ".join(map(str, days)))
 
 
 def add_new_columns(con: duckdb.DuckDBPyConnection, candidate: str, target: str) -> None:

@@ -44,7 +44,8 @@ Gold uses the same rule. Its version includes silver's, so a silver change also 
    wrong, all of it is undone, so silver and the control table can never disagree.
 
 If a test fails, dbt doesn't say which day caused it. So the days are split in half and tested again, until the bad days
-stand alone. This only happens when something fails.
+stand alone. This only happens when something fails. After 3 bad days it stops, because that looks like a mistake in the
+SQL. The days it didn't check keep their old version and are tried again on the next run.
 
 **Each day passes or fails on its own.** Good days are published. A bad day keeps its previous good version, gets a
 `failed` row, and makes the run fail so that someone looks at it. Gold still runs for the good days.
@@ -67,7 +68,20 @@ spacing.
 | Every hour | SQL changes and earlier failures |
 
 The first step only asks the control table whether there is work. If not, the run ends there.
-New bronze days go first, then rebuilds of older days, so a rebuild never delays fresh data.
+New and changed days are built together. This replaces "new days first": a full rebuild is short, and one pass keeps the
+DAG simple.
+
+The `transform` DAG shows silver as a task group, one task per table:
+
+```
+find_days -> slv_sessions -> slv_hits -> slv_hit_products -> publish
+```
+
+- `find_days` returns the days that are in bronze but not finished in silver. If there are none, the rest is skipped.
+- Each table task builds and tests its table. A test that compares two tables runs with the later one.
+- `publish` also runs after a failed table: it finds the bad days, publishes the good ones and fails the run.
+- Each task logs every SQL file and test it ran, with its result and time.
+- A new level in the data needs a dbt model and its name in `TABLES`. A new source gets its own DAG.
 
 Bronze and transform are separate DAGs because `ingest_ga` stops after its last date, handles one day per run, and
 must not download again when only SQL changes.
