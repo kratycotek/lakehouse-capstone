@@ -11,6 +11,8 @@ models:
       - name: started_at_utc
         description: Start time in UTC. Its date can differ from session_date, so use session_date for daily reports.
         data_tests: [not_null]
+      - name: is_true_direct
+        description: The visit was direct, even if channel shows an earlier one. Google also sets it when two visits in a row have the same source.
       - name: device_category
         data_tests:
           - accepted_values:

@@ -97,3 +97,36 @@ totals are lower there.
 
 **Remember:** to compare products, price x quantity is fairer. Also leave out rows with `is_impression`: 92% of product
 rows were only shown, not clicked or bought.
+
+## 12. An order is a recorded transaction, not an order ID
+**Decision:** orders are counted as Google's transactions. `fct_transactions` gets one row per recorded purchase, with the
+hit's key.
+
+**Example:** order ID `ORD201612022292` appears twice in one visit: a shirt for $35.99 and, five minutes later, a jacket and
+a T-shirt for $121.98. That is two orders.
+
+**Why:** in all 4 repeated IDs the basket and the amount are different, and the purchases are 5 to 17 minutes apart. It also
+matches BigQuery: 152 orders for the first three days, not 148. Average order value is $165.24.
+
+## 13. Reports use Google's channel, and silver keeps the "came back directly" flag
+**Decision:** `channel` is Google's own label. `is_true_direct` shows visits that Google thinks were really direct.
+
+**Example:** a visitor came through Paid Search at 8:03, came back at 9:52 with the flag set, and spent $261.93. Google gives
+the sale to Paid Search, and so do we.
+
+**Why:** it matches BigQuery and shows which channel brought the customer in. The choice matters: from November to February,
+about $212,600 of $522,575 (41%) is in flagged visits that Google credits to another channel.
+
+**Remember:** the flag is not proof. Google also sets it when two visits in a row have the same source.
+
+## 14. Reports by channel, not by source or medium
+**Decision:** Google's data is authoritative, so we store `channel`, `source`, `medium` and `campaign` as given. Only missing text becomes "Unknown".
+Reports use `channel`.
+
+**Example:** on 18 November 98% of Organic Search visits have the source "(direct)", on 19 November 0%, and on 20 November 97%.
+
+**Why:** visits from Google search have the channel Organic Search on all 120 days. The source isn't as steady: on 94 days the value "google" never
+appears, and those visits say "(direct)", although 88% of the search visits came from a Google page. A report by source would
+show search traffic disappearing and coming back. The reason is unknown. Details: [data-findings.md](data-findings.md).
+
+**Remember:** on those days no Paid Search visit has a campaign name, so campaign reports must say that they are incomplete.
