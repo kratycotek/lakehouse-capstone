@@ -3,3 +3,4 @@ select
     md5(fullVisitorId || '|' || visitId || '|' || date) as session_key,
     *
 from {{ source('bronze', 'sessions') }}
+where {{ only_days('date') }}
