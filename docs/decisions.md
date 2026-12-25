@@ -119,14 +119,43 @@ about $212,600 of $522,575 (41%) is in flagged visits that Google credits to ano
 
 **Remember:** the flag is not proof. Google also sets it when two visits in a row have the same source.
 
-## 14. Reports by channel, not by source or medium
-**Decision:** Google's data is authoritative, so we store `channel`, `source`, `medium` and `campaign` as given. Only missing text becomes "Unknown".
-Reports use `channel`.
+## 14. Channel is the main number, source and campaign are shown with a note
+**Decision:** Google's data is authoritative, so we store `channel`, `source`, `medium` and `campaign` as given. Only missing
+text becomes "Unknown". Totals and trends use `channel`. The acquisition report also shows source and campaign, with a note.
 
 **Example:** on 18 November 98% of Organic Search visits have the source "(direct)", on 19 November 0%, and on 20 November 97%.
 
-**Why:** visits from Google search have the channel Organic Search on all 120 days. The source isn't as steady: on 94 days the value "google" never
-appears, and those visits say "(direct)", although 88% of the search visits came from a Google page. A report by source would
-show search traffic disappearing and coming back. The reason is unknown. Details: [data-findings.md](data-findings.md).
+**Why:** on 94 of 120 days the source "google" never appears, and those visits say "(direct)", although 88% of the search
+visits came from a Google page. A trend by source would show Google search disappearing and coming back. The reason is unknown.
+Details: [data-findings.md](data-findings.md).
 
-**Remember:** on those days no Paid Search visit has a campaign name, so campaign reports must say that they are incomplete.
+**The note:** on those 94 days, visits from Google have the source "(direct)", and no Paid Search visit has a campaign name.
+
+## 15. A product keeps its SKU and links to its product page
+**Decision:** `dim_product` has one row per SKU, as Google recorded it. `parent_sku` is the SKU of the product page people viewed,
+and `parent_match` says how we found it: same SKU, same name, same four-digit number, or by hand (7 SKUs). Products without a view
+on the loaded days share the lowest SKU with the same name.
+
+**Example:** the white Hero Tee is viewed as `GGOEGAAX0104` and bought in size L as `GGOEGAAQ010415`. Both have the parent
+`GGOEGAAX0104`.
+
+**Why:** by SKU, 202 of 359 viewed products look as if nobody bought them. By parent, it is 21. Details:
+[data-findings.md](data-findings.md), finding 7.
+
+**Remember:** compare views with purchases by `parent_sku`, never by `product_sku`. `agg_product_daily` stays per date and SKU, and
+ratios such as "bought per view" are defined only in Ossie.
+
+# Differences from the project guide
+Bronze loading all 15 columns is explained in decision 2.
+
+| The guide | What we do | Why |
+|---|---|---|
+| dbt incremental models | dbt builds candidates, and Python replaces the changed days in one transaction | Days are tested before anyone sees them, and one bad day doesn't stop the others |
+| `transform` runs when bronze changes | It also runs every hour | SQL changes and failed days are picked up without anyone starting a run |
+| Silver removes duplicates | A duplicate key fails that day | A duplicate means that something went wrong, so we want to see it |
+| Code in `ingestion/` | Code in `airflow/dags/lakehouse/` | Airflow can import it directly, and bronze and silver share the same connections |
+
+`parent_sku` and `parent_match` are extra columns that the guide doesn't mention (decision 15).
+
+Choices the guide leaves open: **Lakekeeper** as the Iceberg catalog, and **Silo** (`pgsty/silo`, approved by the mentor) as the
+MinIO image.

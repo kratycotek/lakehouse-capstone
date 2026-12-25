@@ -14,6 +14,7 @@ What we decided because of them is in [decisions.md](decisions.md).
 | 4 | Revenue from hits is $17 higher than from visits | 3 days | 10 |
 | 5 | 92% of product rows were only shown on a page | 3 days | 11 |
 | 6 | 28% of visits fall on another date in UTC | 4 months | silver-design.md |
+| 7 | A product often has one SKU when viewed and another when bought | 4 months | 15 |
 
 ## 1. On 94 days, visits from Google are recorded with the source "(direct)"
 On 94 of the 120 days, the source "google" doesn't appear at all. On the other 26 days it appears 27,396 times. There is
@@ -106,4 +107,56 @@ SELECT COUNT(*) AS visits,
   COUNTIF(DATE(TIMESTAMP_SECONDS(visitStartTime), 'Etc/GMT+8') != PARSE_DATE('%Y%m%d', date)) AS wrong_minus_8
 FROM `bigquery-public-data.google_analytics_sample.ga_sessions_*`
 WHERE _TABLE_SUFFIX BETWEEN '20161101' AND '20170228'
+```
+
+## 7. A product often has one SKU when viewed and another when bought
+The product page usually records a general SKU, and the purchase records the SKU of the exact size or color. For example, "Google
+Men's 100% Cotton Short Sleeve Hero Tee White" is viewed as `GGOEGAAX0104` and bought in size L as `GGOEGAAQ010415`.
+
+Of 11,322 purchased product lines, this many can be found among the products viewed at any time in the four months:
+
+| Match by | Lines | Revenue |
+|---|---|---|
+| SKU | 49.8% | 56.3% |
+| Name | 96.6% | 95.6% |
+| Name without punctuation, spaces and capitals | 97.5% | 96.0% |
+
+**There is a pattern in the code.** `GGOEGBMB073599` was bought and `GGOEGAAX0735` was viewed: the four-digit number stays the
+same, and the general page usually starts with `GGOEGAAX`. The last two digits are usually the size (13 SM, 14 MD, 15 LG, 16 XL,
+99 mostly no choice of size). This is our own observation. We found no public specification.
+
+**Every bought SKU can be traced to one viewed SKU, except for 12 products (0.7% of lines).** Several sizes lead to the same viewed SKU, so it is
+many-to-one. Each step only handles what the steps before it didn't find:
+
+| Step | Bought SKUs | Lines found in total | Revenue found in total |
+|---|---|---|---|
+| 1. Same cleaned name | 804 | 97.6% | 96.1% |
+| 2. Same four-digit number | 21 | 98.7% | 98.3% |
+| 3. By hand: 7 names such as "Yoga Mat Purple", viewed as "Yoga Mat" | 7 | 99.3% | 99.3% |
+| No view in these four months: 12 products | 33 | | |
+
+The name and the number can be checked against each other for 602 bought SKUs, and they agree on all 602. For 4 SKUs the name
+fits two viewed SKUs, and we take the one with more views.
+
+**Why 12 products have no view:** 9 of them do have views, but only before November or after February. That also confirms the
+number pattern: the name leads to the view, and the four digits are the same for all 9. Only 3 products (7 lines, 0.06%) have no
+view in the whole year: Android Baby Esssentials Set, Android Men's Pep Rally Tee Navy and Android Women's Badge Tee Light Charcoal.
+
+**Other fields don't help.** Every purchase is recorded on `/ordercompleted.html`, so page path, variant and list name match no
+view at all.
+
+By SKU, 202 of 359 viewed products look as if nobody bought them. For 169 of those, the same name was bought. With the full mapping,
+only 21 are left.
+
+```sql
+-- bigquery
+WITH p AS (
+  SELECT h.eCommerceAction.action_type AS action, p.productSKU AS sku, TRIM(p.v2ProductName) AS name, p.productRevenue AS revenue
+  FROM `bigquery-public-data.google_analytics_sample.ga_sessions_*`, UNNEST(hits) AS h, UNNEST(h.product) AS p
+  WHERE _TABLE_SUFFIX BETWEEN '20161101' AND '20170228'
+)
+SELECT COUNT(*) AS bought_lines,
+  ROUND(100 * COUNTIF(sku IN (SELECT sku FROM p WHERE action = '2')) / COUNT(*), 1) AS sku_viewed,
+  ROUND(100 * COUNTIF(name IN (SELECT name FROM p WHERE action = '2')) / COUNT(*), 1) AS name_viewed
+FROM p WHERE action = '6' AND revenue IS NOT NULL
 ```
