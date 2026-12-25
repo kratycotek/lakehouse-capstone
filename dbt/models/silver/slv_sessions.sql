@@ -9,7 +9,8 @@ select
     to_timestamp(visitStartTime) at time zone 'UTC' as started_at_utc,
 
     -- How the visitor arrived
-    {{ or_unknown('channelGrouping') }} as channel,
+    {{ or_unknown('channelGrouping') }} as channel, -- the official one for reports, not source
+    coalesce(trafficSource.isTrueDirect, false) as is_true_direct, -- Google thinks they came back by themselves
     {{ or_unknown('trafficSource.source') }} as source,
     {{ or_unknown('trafficSource.medium') }} as medium,
     {{ or_unknown('trafficSource.campaign') }} as campaign,

@@ -97,3 +97,37 @@ totals are lower there.
 
 **Remember:** to compare products, price x quantity is fairer. Also leave out rows with `is_impression`: 92% of product
 rows were only shown, not clicked or bought.
+
+## 12. An order is a recorded transaction, not an order ID
+**Decision:** orders are counted as Google's transactions. `fct_transactions` gets one row per recorded purchase, with the
+hit's key.
+
+**Example:** order ID `ORD201612022292` appears twice in one visit: a shirt for $35.99 and, five minutes later, a jacket and
+a T-shirt for $121.98. That is two orders.
+
+**Why:** in all 4 repeated IDs the basket and the amount are different, and the purchases are 5 to 17 minutes apart. It also
+matches BigQuery: 152 orders for the first three days, not 148. Average order value is $165.24.
+
+## 13. Reports use Google's channel, and silver keeps the "came back directly" flag
+**Decision:** `channel` is Google's own label. `is_true_direct` shows visits that Google thinks were really direct.
+
+**Example:** a visitor came through Paid Search at 8:03, came back at 9:52 with the flag set, and spent $261.93. Google gives
+the sale to Paid Search, and so do we.
+
+**Why:** it matches BigQuery and shows which channel brought the customer in. The choice matters: from November to February,
+about $212,600 of $522,575 (41%) is in flagged visits that Google credits to another channel.
+
+**Remember:** the flag is not proof. Google also sets it when two visits in a row have the same source.
+
+## 14. Reports by channel, never by source or medium
+**Decision:** `source`, `medium` and `campaign` stay in silver, but channel reports use `channel` only.
+
+**Example:** on 18 November 98% of Organic Search visits have the source "(direct)", on 19 November 0%, and on 20 November 97%.
+
+**Why:** the source is missing for whole days at a time, so this is a fault in the data and not visitor behaviour. From
+November to February 94 days are affected and 26 are not, with nothing in between. The channel is still right: 6,545 of the
+8,561 affected Paid Search visits have a Google ad click ID, and all 23,023 affected Referral visits have the page that
+linked to us. Google doesn't document the cause.
+
+**Remember:** campaign names are lost too. On the affected days no Paid Search visit has one, so campaign reports must say
+that they are incomplete. For Referral the source is often missing on normal days as well.
