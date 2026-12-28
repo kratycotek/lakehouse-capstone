@@ -1,0 +1,110 @@
+models:
+  - name: agg_daily_channel
+    description: Traffic, orders and revenue per day, channel and device.
+    columns:
+      - name: session_date
+        description: Google's reporting day (Pacific).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: channel_key
+        description: How the visitors arrived.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_channel')
+                field: channel_key
+      - name: device_key
+        description: Device, browser and operating system.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_device')
+                field: device_key
+      - name: sessions
+        description: Visits.
+      - name: new_visitor_sessions
+        description: Visits that are the visitor's first, according to Google.
+      - name: pageviews
+        description: Pages viewed.
+      - name: bounced_sessions
+        description: Visits that Google counted as a bounce.
+      - name: sessions_with_purchase
+        description: Visits with at least one order. Use this for the conversion rate.
+      - name: transactions
+        description: Orders. Use this for the average order value.
+      - name: revenue_usd
+        description: The official revenue (decision 10).
+  - name: agg_funnel_daily
+    description: Visits that reached each step, per day, channel and device.
+    columns:
+      - name: session_date
+        description: Google's reporting day (Pacific).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: channel_key
+        description: How the visitors arrived.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_channel')
+                field: channel_key
+      - name: device_key
+        description: Device, browser and operating system.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_device')
+                field: device_key
+      - name: sessions
+        description: Visits.
+      - name: sessions_with_view
+        description: Visits that opened a product page.
+      - name: sessions_with_cart
+        description: Visits that added a product to the cart.
+      - name: sessions_with_checkout
+        description: Visits that reached the checkout.
+      - name: sessions_with_purchase
+        description: Visits with at least one order.
+      - name: sessions_with_cart_and_purchase
+        description: Visits that did both. Cart abandonment is 1 - this / sessions_with_cart.
+  - name: agg_product_daily
+    description: Views, carts and sales per day and SKU.
+    columns:
+      - name: session_date
+        description: Google's reporting day (Pacific).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: product_sku
+        description: Group by parent_sku from dim_product to compare views with purchases.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_sku
+      - name: product_views
+        description: Times the product page was opened.
+      - name: add_to_carts
+        description: Times it was added to a cart.
+      - name: purchase_lines
+        description: Order lines. One order can have several.
+      - name: units_sold
+        description: How many were bought.
+      - name: product_revenue_usd
+        description: Google's product revenue. Adds up to slightly more than the official revenue (finding 4).

@@ -1,0 +1,60 @@
+models:
+  - name: dim_date
+    description: One row per calendar day, 2016 and 2017.
+    columns:
+      - name: date_day
+        description: The day. Facts link to it with session_date.
+        data_tests: [not_null, unique]
+  - name: dim_visitor
+    description: One row per visitor, current state only (SCD type 1), based on the loaded days.
+    columns:
+      - name: visitor_id
+        description: Google's fullVisitorId, kept as text.
+        data_tests: [not_null, unique]
+      - name: is_purchaser
+        description: Bought at least once on the loaded days. Also true for visits before the first purchase.
+  - name: dim_channel
+    description: One row per combination of channel, source, medium, campaign, keyword and ad content.
+    columns:
+      - name: channel_key
+        data_tests: [not_null, unique]
+  - name: dim_device
+    description: One row per combination of device category, browser and operating system.
+    columns:
+      - name: device_key
+        data_tests: [not_null, unique]
+  - name: dim_geography
+    description: One row per combination of country, region, metro and city.
+    columns:
+      - name: geography_key
+        data_tests: [not_null, unique]
+  - name: dim_page
+    description: One row per hostname and page path, with the latest title.
+    columns:
+      - name: page_key
+        data_tests: [not_null, unique]
+  - name: dim_ecommerce_action
+    description: Names of Google's ecommerce action codes.
+    columns:
+      - name: action_type
+        data_tests: [not_null, unique]
+  - name: dim_product
+    description: One row per SKU, with the product page it belongs to.
+    columns:
+      - name: product_sku
+        description: The SKU as Google recorded it. Sizes and colors have their own.
+        data_tests: [not_null, unique]
+      - name: parent_sku
+        description: The SKU of the viewed product page. Compare views with purchases by this, never by product_sku.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_sku
+      - name: parent_match
+        description: How the parent was found. "no view" means no view on the loaded days.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [exact, name, number, manual, no view]
