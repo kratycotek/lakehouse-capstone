@@ -15,7 +15,7 @@ What we decided because of them is in [decisions.md](decisions.md).
 | 5 | 92% of product rows were only shown on a page | 3 days | 11 |
 | 6 | 28% of visits fall on another date in UTC | 4 months | silver-design.md |
 | 7 | A product often has one SKU when viewed and another when bought | 4 months | 15 |
-| 8 | On 23 February 2017, all products of an order have the same price | 12 months | 11 |
+| 8 | On 23 February 2017, orders repeat the price of their last product | 12 months | 11 |
 
 ## 1. On 94 days, visits from Google are recorded with the source "(direct)"
 On 94 of the 120 days, the source "google" doesn't appear at all. On the other 26 days it appears 27,396 times. There is
@@ -201,18 +201,31 @@ SELECT COUNT(*) AS bought_lines,
 FROM p WHERE action = '6' AND revenue IS NOT NULL
 ```
 
-## 8. On 23 February 2017, all products of an order have the same price
-Between 8:29 and 13:56 Pacific, every order with more than one product line has the same price and quantity on each line. An insulated
-vest costs $4.99, and the same tumbler costs $4.99 in one order and $24.99 four minutes later. **Cause: unknown.** It looks as if one
-product's price was repeated on every line.
+## 8. On 23 February 2017, orders repeat the price of their last product
+Between 8:29 and 13:56 Pacific, 11 orders have the price and quantity of the **last product in the list** on every line. These are all
+orders with more than one product line in that period. The order amounts are right. Order `ORD201702232123`:
+
+| Product | At the first checkout step | On the order |
+|---|---|---|
+| YouTube Men's Fleece Hoodie | $44.79 | $1.59 |
+| YouTube Women's Fleece Hoodie | $44.79 | $1.59 |
+| YouTube Custom Decals (last) | $1.59 | $1.59 |
+| Goods + extra | $91.17 + $6 = **$97.17** | $4.77 + $6 = $10.77 |
+| **Google's order amount** | **$97.17** | $97.17 |
+
+**How we know:** in 10 of the 11 orders, other orders have the last product at exactly that price. In the other one, it was that price in
+the visitor's own cart. The visits show correct prices first and repeated ones from a checkout step on. For 4 orders, the prices and
+quantities from earlier in the visit give the order amount to the cent.
+
+**Cause:** the shop's checkout pages probably sent wrong product details for a few hours. The data can't prove that.
 
 | | 11 orders |
 |---|---|
 | Order amounts (tie to the visits) | $843.53 |
 | Product revenue on the lines | $916.27 |
 
-Order and visit revenue are not affected. Product revenue is $72.74 too high, and single products can be far off. We keep Google's
-values, because the real prices can't be known.
+Order and visit revenue are not affected. Product revenue is $72.74 too high in total, and single products can be far off. We keep
+Google's values, because only some orders can be repaired with certainty. `product_lines_match_order` warns about these orders.
 
 From October 2016 on, this is the only day on which product lines and order amounts differ. In August and September 2016 they differ on
 42 days.

@@ -141,10 +141,104 @@ models:
       - name: order_revenue_usd
         description: Google's amount for this order. For total revenue use fct_sessions.revenue_usd.
         data_tests: [not_null]
-      - name: extra_usd
-        description: The $1 to $9 above price x quantity, already in order_revenue_usd. Its meaning is unknown.
-        data_tests: [not_null]
       - name: tax_usd
         description: Tax, not part of order_revenue_usd. NULL when none was recorded.
       - name: shipping_usd
         description: Shipping, not part of order_revenue_usd. NULL when none was recorded.
+  - name: fct_product_events
+    description: One row per product per hit, including products that were only shown. Add up the counting columns, never count the rows.
+    columns:
+      - name: product_event_key
+        description: Hash of hit_key and the product's position in the hit.
+        data_tests: [not_null, unique]
+      - name: hit_key
+        description: The hit. For a purchase this is transaction_key in fct_transactions.
+        data_tests: [not_null]
+      - name: session_key
+        description: The visit.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_sessions')
+                field: session_key
+      - name: session_date
+        description: Google's reporting day (Pacific).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: visitor_id
+        description: Google's fullVisitorId, a browser rather than a person.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_visitor')
+                field: visitor_id
+      - name: channel_key
+        description: How the visitor arrived, by Google's channel.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_channel')
+                field: channel_key
+      - name: device_key
+        description: Device, browser and operating system.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_device')
+                field: device_key
+      - name: geography_key
+        description: Where the visitor was.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_geography')
+                field: geography_key
+      - name: page_key
+        description: The page on which it happened.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_page')
+                field: page_key
+      - name: action_type
+        description: Google's ecommerce action code.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_ecommerce_action')
+                field: action_type
+      - name: product_sku
+        description: Compare views with purchases by parent_sku from dim_product.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_sku
+      - name: is_impression
+        description: The product was only shown in a list.
+      - name: is_click
+        description: The product was clicked in a list.
+      - name: product_views
+        description: 1 when the product page was opened.
+      - name: add_to_carts
+        description: 1 when the product was added to the cart.
+      - name: purchase_lines
+        description: 1 when the product was bought. One order can have several.
+      - name: units_sold
+        description: How many were bought.
+      - name: product_revenue_usd
+        description: Google's amount for this purchase line, with 6 decimals. For total revenue use fct_sessions.revenue_usd.
+      - name: product_price_usd
+        description: Never add this up. The price of one, but at checkout (action 5) Google usually records price x quantity.

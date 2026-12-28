@@ -1,12 +1,22 @@
--- Google counts the extra once per order ID, so without the repeats the orders must equal the visit.
--- Any row returned here is a failure.
-with order_ids as (
+-- Every order amount has an extra above price x quantity. Google counts it once per order ID, so without the repeats
+-- the orders must equal the visit. Any row returned here is a failure.
+with order_extras as (
+    select
+        hit_key as transaction_key,
+        cast(sum(product_revenue_usd - product_price_usd * units_sold) as decimal(12, 2)) as extra_usd
+    from {{ ref('fct_product_events') }}
+    where purchase_lines = 1
+    group by hit_key
+),
+
+order_ids as (
     select
         session_key,
         transaction_id,
         count(*) as orders,
         sum(order_revenue_usd) - sum(extra_usd) + max(extra_usd) as revenue
     from {{ ref('fct_transactions') }}
+    left join order_extras using (transaction_key)
     group by session_key, transaction_id
 ),
 
