@@ -11,6 +11,6 @@
     md5(concat_ws('|', country, region, metro, city))
 {%- endmacro %}
 
-{% macro page_key() -%}
-    md5(concat_ws('|', hostname, page_path))
+{% macro page_key(hostname='hostname', page_path='page_path') -%}
+    md5(concat_ws('|', {{ hostname }}, {{ page_path }}))
 {%- endmacro %}

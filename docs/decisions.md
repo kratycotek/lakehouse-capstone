@@ -83,15 +83,17 @@ second, the average order would be $12.99 instead of $25.98.
 total for the visit is $151.97. We report $151.97.
 
 **Why:** Power BI and the agent must give the same answer. Over the three days the two methods give $25,116.79 (sessions)
-and $25,133.79 (hits). The $17 comes from 4 visits where one order ID was recorded twice. We don't know why Google's
-totals are lower there.
+and $25,133.79 (hits). The $17 comes from 4 visits with two orders under one ID. Every order amount
+includes an extra of $1 to $9, and Google's visit total counts it once per order ID. Details:
+[data-findings.md](data-findings.md), finding 4.
 
 **Remember:** an order ID is not unique: 152 recorded transactions, 148 order IDs.
 
 ## 11. Product revenue is Google's amount, with 6 decimals
 **Decision:** `product_revenue_usd` keeps Google's amount and is rounded only when shown. Price and quantity are stored too.
 
-**Example:** a $1.99 decal has $5.49 of product revenue. The extra $3.50 looks like its share of shipping and tax.
+**Example:** a $1.99 decal has $5.49 of product revenue. The $3.50 is its share of the order's extra (finding 4).
+It isn't shipping or tax, and we don't know what it stands for.
 
 **Why:** Google's amounts add up to the order. Rounding each row to cents makes the three-day total 13 cents too high.
 
@@ -107,6 +109,10 @@ a T-shirt for $121.98. That is two orders.
 
 **Why:** in all 4 repeated IDs the basket and the amount are different, and the purchases are 5 to 17 minutes apart. It also
 matches BigQuery: 152 orders for the first three days, not 148. Average order value is $165.24.
+
+**How the tables tie together:** four tests compare `fct_transactions` with `fct_sessions`. Every visit has the same number of orders in
+both. With one order, the revenue is equal. With several, the orders never add up to less than the visit, and they equal it when the
+extra is counted once per order ID.
 
 ## 13. Reports use Google's channel, and silver keeps the "came back directly" flag
 **Decision:** `channel` is Google's own label. `is_true_direct` shows visits that Google thinks were really direct.
@@ -144,6 +150,57 @@ on the loaded days share the lowest SKU with the same name.
 
 **Remember:** compare views with purchases by `parent_sku`, never by `product_sku`. `agg_product_daily` stays per date and SKU, and
 ratios such as "bought per view" are defined only in Ossie.
+
+**Checked on other months:** the number is only used when the name finds nothing. From November to February it links 22 bought SKUs,
+and all look right. From August to November one link looks wrong (1 line, $16.69), so check new links when adding months.
+
+Figures in decisions 16 to 20 are from November 2016 to February 2017, unless stated.
+
+## 16. A product's category is the one recorded at checkout
+**Decision:** `product_category` comes from checkout and purchase rows. If there is none, we use the category of the same product
+page, then the menu the visitor clicked through, then "Unknown".
+
+**Example:** many YouTube shirts are opened from the menu "Shop by Brand/YouTube", but at checkout their category is "Apparel".
+
+**Why:** every bought SKU has exactly one category at checkout, so past sales don't move when days are added. The menu only says
+how a visitor got to the product.
+
+**Remember:** 64 of 11,322 purchased lines have a placeholder instead of a category. We ignore the placeholder.
+
+## 17. We load November 2016 to February 2017
+**Decision:** these are our four months, 319,982 visits. Only 30 November to 2 December is loaded so far.
+
+**Why:** it is the guide's example and has both Black Friday and Christmas. August to November was the other option, but there:
+- 37 visits have an order without revenue (here: none)
+- 3 August has no orders at all (here: the lowest day has 4)
+- only about a third of the purchased lines have a category
+- what order revenue includes changes during August and September
+
+## 18. Paid means Google's advertising channels
+**Decision:** `is_paid` is true for Paid Search, Display and Other Advertising. Affiliates are not paid.
+
+**Example:** a visit through Paid Search is paid, also when Google recorded no medium.
+
+**Why:** using the medium ("cpc" or "cpm") finds only 4,795 of 13,356 paid visits. Affiliates hardly matter: 4,705 visits and one
+order of $30.99.
+
+## 19. The funnel counts every step a visit reached
+**Decision:** `fct_sessions` has one flag each for product view, add to cart, checkout and purchase. A visit counts for a step even
+if it skipped an earlier one. Purchase means that the visit has an order, the same rule as conversion.
+
+**Example:** a visitor opens a product, adds it to the cart and leaves. The visit counts for view and cart.
+
+**Why:** 669 of 3,719 buying visits have no product view. If every earlier step were required, the funnel would lose at least 18%
+of the buyers and disagree with conversion.
+
+## 20. A visit without a landing page gets the "Unknown" page
+**Decision:** the landing page is the page of the hit that Google marked as the entrance. If there is none, the visit links to an
+"Unknown" row in `dim_page`.
+
+**Example:** on 30 December a visit has a single "Add to Cart" click and no page view, so it has no entrance.
+
+**Why:** 27 visits have no entrance. With this row, every kind of join keeps them. They have no orders, but the same rule protects
+revenue if that changes. The first hit is not a good replacement: in 755 visits it isn't the entrance.
 
 # Differences from the project guide
 Bronze loading all 15 columns is explained in decision 2.

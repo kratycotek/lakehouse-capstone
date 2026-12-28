@@ -7,6 +7,6 @@ select distinct
     campaign,
     keyword,
     ad_content,
-    -- By channel, because Google often has no medium for paid clicks. Affiliates get a commission.
-    channel in ('Paid Search', 'Display', 'Affiliates', 'Other Advertising') as is_paid
+    -- Google's advertising channels (decision 18). By channel, because Google often has no medium for paid clicks.
+    channel in ('Paid Search', 'Display', 'Other Advertising') as is_paid
 from {{ ref('slv_sessions') }}

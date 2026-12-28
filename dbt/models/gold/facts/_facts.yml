@@ -1,0 +1,150 @@
+models:
+  - name: fct_sessions
+    description: One row per visit per day. A visit that crosses midnight is two rows, as Google counts it.
+    columns:
+      - name: session_key
+        description: Hash of visitor ID, visit ID and date, the same as in silver.
+        data_tests: [not_null, unique]
+      - name: session_date
+        description: Google's reporting day (Pacific).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: visitor_id
+        description: Google's fullVisitorId, a browser rather than a person.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_visitor')
+                field: visitor_id
+      - name: channel_key
+        description: How the visitor arrived, by Google's channel.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_channel')
+                field: channel_key
+      - name: device_key
+        description: Device, browser and operating system.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_device')
+                field: device_key
+      - name: geography_key
+        description: Where the visitor was.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_geography')
+                field: geography_key
+      - name: landing_page_key
+        description: The page of the entrance hit. The "Unknown" page when there is none.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_page')
+                field: page_key
+      - name: visits
+        description: Always 1 so far. The guide counts sessions where this is 1.
+      - name: pageviews
+        description: Pages viewed in the visit.
+      - name: hits
+        description: Page views and events in the visit.
+      - name: time_on_site_s
+        description: Seconds on the site. NULL when Google could not measure it.
+      - name: transactions
+        description: Google's number of orders in the visit.
+      - name: revenue_usd
+        description: Google's session total, the official revenue (decision 10).
+      - name: has_product_view
+        description: Opened a product page.
+      - name: has_add_to_cart
+        description: Added a product to the cart.
+      - name: has_checkout
+        description: Reached the checkout.
+      - name: has_purchase
+        description: Has at least one order, the same rule as conversion.
+      - name: is_bounce
+        description: Google counted the visit as a bounce.
+      - name: is_new_visitor
+        description: The visitor's first visit, according to Google.
+      - name: is_true_direct
+        description: The visit was direct, even if the channel shows an earlier one (decision 13).
+  - name: fct_transactions
+    description: One row per recorded purchase. Two purchases in one visit are two rows, even with the same order ID.
+    columns:
+      - name: transaction_key
+        description: The key of the hit that recorded the purchase.
+        data_tests: [not_null, unique]
+      - name: session_key
+        description: The visit. Never add up fct_sessions.revenue_usd after joining on this, it repeats per order.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_sessions')
+                field: session_key
+      - name: session_date
+        description: Google's reporting day (Pacific).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: visitor_id
+        description: Google's fullVisitorId, a browser rather than a person.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_visitor')
+                field: visitor_id
+      - name: channel_key
+        description: How the visitor arrived, by Google's channel.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_channel')
+                field: channel_key
+      - name: device_key
+        description: Device, browser and operating system.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_device')
+                field: device_key
+      - name: geography_key
+        description: Where the visitor was.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_geography')
+                field: geography_key
+      - name: transaction_id
+        description: Google's order ID. Not unique, see decision 12.
+        data_tests: [not_null]
+      - name: ordered_at_utc
+        description: When the purchase was recorded, in UTC. Use session_date for daily reports.
+      - name: order_revenue_usd
+        description: Google's amount for this order. For total revenue use fct_sessions.revenue_usd.
+        data_tests: [not_null]
+      - name: extra_usd
+        description: The $1 to $9 above price x quantity, already in order_revenue_usd. Its meaning is unknown.
+        data_tests: [not_null]
+      - name: tax_usd
+        description: Tax, not part of order_revenue_usd. NULL when none was recorded.
+      - name: shipping_usd
+        description: Shipping, not part of order_revenue_usd. NULL when none was recorded.

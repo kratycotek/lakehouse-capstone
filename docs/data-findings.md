@@ -4,17 +4,18 @@ Things we found in the Google Analytics data that aren't obvious, and how to che
 What we decided because of them is in [decisions.md](decisions.md).
 
 **Periods:** "4 months" is 1 November 2016 to 28 February 2017 (319,982 visits, read from BigQuery). "3 days" is
-30 November to 2 December 2016 (12,386 visits, in silver).
+30 November to 2 December 2016 (12,386 visits, in silver). "12 months" is all of Google's sample, 1 August 2016 to 1 August 2017.
 
 | # | Finding | Period | Decision |
 |---|---|---|---|
 | 1 | On 94 of 120 days, visits from Google are recorded with the source "(direct)" | 4 months | 14 |
 | 2 | 41% of revenue is in visits flagged as direct that Google credits to another channel | 4 months | 13 |
 | 3 | An order ID is not unique | 3 days | 12 |
-| 4 | Revenue from hits is $17 higher than from visits | 3 days | 10 |
+| 4 | Orders with the same ID add up to more than their visit | 12 months | 10, 12 |
 | 5 | 92% of product rows were only shown on a page | 3 days | 11 |
 | 6 | 28% of visits fall on another date in UTC | 4 months | silver-design.md |
 | 7 | A product often has one SKU when viewed and another when bought | 4 months | 15 |
+| 8 | On 23 February 2017, all products of an order have the same price | 12 months | 11 |
 
 ## 1. On 94 days, visits from Google are recorded with the source "(direct)"
 On 94 of the 120 days, the source "google" doesn't appear at all. On the other 26 days it appears 27,396 times. There is
@@ -77,13 +78,52 @@ WHERE transaction_revenue_usd IS NOT NULL
 GROUP BY transaction_id HAVING count(*) > 1 ORDER BY transaction_id
 ```
 
-## 4. Hits and visits give different revenue
-Hits add up to $25,133.79 and visits to $25,116.79. The $17 comes only from the 4 visits in finding 3. **Cause: unknown.**
+## 4. Orders with the same ID add up to more than their visit
+In our 4 months, every order amount is a whole $1 to $9 higher than its goods (price x quantity). The extra is split evenly over the products, so it is
+also in product revenue. It never equals shipping, tax or both. **What it stands for is unknown.**
+
+When someone buys twice in one visit, both orders get the same ID, and Google's visit total counts the extra only once. Order
+`ORD201612022292`:
+
+| Order | Goods | Extra | Order amount |
+|---|---|---|---|
+| Shirt | $29.99 | $6 | $35.99 |
+| Jacket and T-shirt | $115.98 | $6 | $121.98 |
+| Added up | $145.97 | $12 | $157.97 |
+| **Google's visit total** | $145.97 | **$6** | **$151.97** |
+
+Over the 4 months, adding up the orders gives $523,169.73 and the visits $522,574.73, so $595 less. In the 3 days it is $17.
+
+**Checked on all 12 months.** We found the rule in our 4 months and then tested it on the other 9:
+
+| Period | Visits with several orders | Added up equals the visit | Extra counted once equals the visit |
+|---|---|---|---|
+| November 2016 to February 2017 | 100 | 0 | 100 |
+| August to October 2016 | 112 | 0 | 112 |
+| March to 1 August 2017 | 138 | 0 | 138 |
+
+With one order in a visit, the order always equals the visit.
+
+**Limit:** in August and September 2016, 42 orders have no amount, so the order counts would not match there.
 
 ```sql
--- silver
-SELECT (SELECT sum(transaction_revenue_usd) FROM silver.ga.slv_hits) AS from_hits,
-  (SELECT sum(revenue_usd) FROM silver.ga.slv_sessions) AS from_visits
+-- bigquery
+WITH orders AS (
+  SELECT CONCAT(fullVisitorId, visitId, date) AS visit, totals.totalTransactionRevenue / 1e6 AS visit_revenue,
+    h.transaction.transactionRevenue / 1e6 AS revenue,
+    (SELECT SUM(p.productRevenue - p.productPrice * p.productQuantity) / 1e6 FROM UNNEST(h.product) AS p
+     WHERE p.productRevenue IS NOT NULL) AS extra
+  FROM `bigquery-public-data.google_analytics_sample.ga_sessions_*`, UNNEST(hits) AS h
+  WHERE _TABLE_SUFFIX BETWEEN '20161101' AND '20170228' AND h.transaction.transactionRevenue IS NOT NULL
+),
+visits AS (
+  SELECT visit, COUNT(*) AS orders, ANY_VALUE(visit_revenue) AS visit_revenue, SUM(revenue) AS added_up,
+    SUM(revenue) - (COUNT(*) - 1) * MAX(extra) AS extra_once
+  FROM orders GROUP BY visit
+)
+SELECT orders > 1 AS several_orders, COUNT(*) AS visits, COUNTIF(ABS(added_up - visit_revenue) < 0.005) AS added_up_ties,
+  COUNTIF(ABS(extra_once - visit_revenue) < 0.005) AS extra_once_ties
+FROM visits GROUP BY several_orders
 ```
 
 ## 5. Most product rows are only impressions
@@ -159,4 +199,33 @@ SELECT COUNT(*) AS bought_lines,
   ROUND(100 * COUNTIF(sku IN (SELECT sku FROM p WHERE action = '2')) / COUNT(*), 1) AS sku_viewed,
   ROUND(100 * COUNTIF(name IN (SELECT name FROM p WHERE action = '2')) / COUNT(*), 1) AS name_viewed
 FROM p WHERE action = '6' AND revenue IS NOT NULL
+```
+
+## 8. On 23 February 2017, all products of an order have the same price
+Between 8:29 and 13:56 Pacific, every order with more than one product line has the same price and quantity on each line. An insulated
+vest costs $4.99, and the same tumbler costs $4.99 in one order and $24.99 four minutes later. **Cause: unknown.** It looks as if one
+product's price was repeated on every line.
+
+| | 11 orders |
+|---|---|
+| Order amounts (tie to the visits) | $843.53 |
+| Product revenue on the lines | $916.27 |
+
+Order and visit revenue are not affected. Product revenue is $72.74 too high, and single products can be far off. We keep Google's
+values, because the real prices can't be known.
+
+From October 2016 on, this is the only day on which product lines and order amounts differ. In August and September 2016 they differ on
+42 days.
+
+```sql
+-- bigquery
+SELECT date, COUNT(*) AS orders, ROUND(SUM(order_revenue), 2) AS order_revenue, ROUND(SUM(product_revenue), 2) AS product_revenue
+FROM (
+  SELECT date, h.transaction.transactionRevenue / 1e6 AS order_revenue,
+    (SELECT SUM(p.productRevenue) / 1e6 FROM UNNEST(h.product) AS p) AS product_revenue
+  FROM `bigquery-public-data.google_analytics_sample.ga_sessions_*`, UNNEST(hits) AS h
+  WHERE _TABLE_SUFFIX BETWEEN '20161101' AND '20170228' AND h.transaction.transactionRevenue IS NOT NULL
+)
+WHERE ABS(order_revenue - product_revenue) > 0.02
+GROUP BY date
 ```
