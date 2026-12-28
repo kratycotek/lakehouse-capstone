@@ -242,3 +242,91 @@ models:
         description: Google's amount for this purchase line, with 6 decimals. For total revenue use fct_sessions.revenue_usd.
       - name: product_price_usd
         description: Never add this up. The price of one, but at checkout (action 5) Google usually records price x quantity.
+  - name: fct_hits
+    description: One row per hit, a page view or an event.
+    columns:
+      - name: hit_key
+        description: Hash of session_key and hit number, the same as in silver.
+        data_tests: [not_null, unique]
+      - name: session_key
+        description: The visit.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_sessions')
+                field: session_key
+      - name: session_date
+        description: Google's reporting day (Pacific).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: visitor_id
+        description: Google's fullVisitorId, a browser rather than a person.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_visitor')
+                field: visitor_id
+      - name: channel_key
+        description: How the visitor arrived, by Google's channel.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_channel')
+                field: channel_key
+      - name: device_key
+        description: Device, browser and operating system.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_device')
+                field: device_key
+      - name: geography_key
+        description: Where the visitor was.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_geography')
+                field: geography_key
+      - name: page_key
+        description: The page on which it happened.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_page')
+                field: page_key
+      - name: action_type
+        description: Google's ecommerce action code. Don't count orders with it, use fct_transactions.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_ecommerce_action')
+                field: action_type
+      - name: hit_number
+        description: The order of the hits within the visit.
+      - name: hit_at_utc
+        description: When it happened, in UTC. Use session_date for daily reports.
+      - name: hit_type
+        description: PAGE or EVENT.
+      - name: event_category
+        description: '"Unknown" on page views and on events without a category.'
+      - name: event_action
+        description: '"Unknown" on page views and on events without an action.'
+      - name: is_entrance
+        description: The first page view of the visit. Add this filter to count landings.
+      - name: is_exit
+        description: The last page view of the visit, according to Google.
+      - name: page_views
+        description: 1 for a page view, 0 for an event.
+      - name: events
+        description: 1 for an event, 0 for a page view.
