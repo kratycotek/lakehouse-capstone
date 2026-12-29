@@ -41,11 +41,17 @@ x-airflow: &airflow
       condition: service_completed_successfully
 
 services:
-  # Runs once and exits: creates or upgrades Airflow's tables, then the pool that limits bronze writers.
+  # Runs once and exits: creates or upgrades Airflow's tables, then the pools that limit how many tasks run at once.
   airflow-init:
     <<: *airflow
     restart: "no"
-    command: ["bash", "-c", "airflow db migrate && airflow pools set bronze_writer 1 'One Iceberg writer at a time'"]
+    command:
+      - bash
+      - -c
+      - |
+        airflow db migrate &&
+        airflow pools set bronze_writer 1 'One Iceberg writer at a time' &&
+        airflow pools set dbt 2 'Each dbt task can use 2 GB of memory'
     depends_on:
       postgres:
         condition: service_healthy

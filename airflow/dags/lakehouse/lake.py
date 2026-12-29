@@ -1,4 +1,4 @@
-"""DuckDB connection to bronze (read-only) and silver. dbt has its own in dbt/profiles.yml."""
+"""DuckDB connection to bronze (read-only), silver and gold. dbt has its own in dbt/profiles.yml."""
 
 import os
 
@@ -14,17 +14,27 @@ def connect() -> duckdb.DuckDBPyConnection:
         CREATE SECRET ducklake_login (
             TYPE postgres, HOST 'postgres', USER 'ducklake', PASSWORD '{os.environ["DUCKLAKE_DB_PASSWORD"]}'
         )""")
-    con.execute(f"""
-        CREATE SECRET silver_bucket (
-            TYPE s3, SCOPE 's3://silver', KEY_ID 'pipeline', SECRET '{os.environ["SILO_PIPELINE_PASSWORD"]}',
-            ENDPOINT 'silo:9000', REGION 'local-01', URL_STYLE 'path', USE_SSL false
-        )""")
+    for layer in ("silver", "gold"):
+        con.execute(f"""
+            CREATE SECRET {layer}_bucket (
+                TYPE s3, SCOPE 's3://{layer}', KEY_ID 'pipeline', SECRET '{os.environ["SILO_PIPELINE_PASSWORD"]}',
+                ENDPOINT 'silo:9000', REGION 'local-01', URL_STYLE 'path', USE_SSL false
+            )""")
     con.execute("""
         ATTACH 'bronze' AS bronze (
             TYPE iceberg, ENDPOINT 'http://lakekeeper:8181/catalog', AUTHORIZATION_TYPE 'none', READ_ONLY
         )""")
-    con.execute("""
-        ATTACH 'ducklake:postgres:dbname=ducklake_silver' AS silver (
-            META_SECRET ducklake_login, DATA_PATH 's3://silver/'
-        )""")
+    for layer in ("silver", "gold"):
+        con.execute(f"""
+            ATTACH 'ducklake:postgres:dbname=ducklake_{layer}' AS {layer} (
+                META_SECRET ducklake_login, DATA_PATH 's3://{layer}/'
+            )""")
     return con
+
+
+def add_new_columns(con: duckdb.DuckDBPyConnection, candidate: str, target: str) -> None:
+    """Add columns that only the candidate has. Days that aren't rebuilt show NULL there."""
+    existing = {row[0] for row in con.execute(f"DESCRIBE {target}").fetchall()}
+    for name, kind, *_ in con.execute(f"DESCRIBE {candidate}").fetchall():
+        if name not in existing:
+            con.execute(f'ALTER TABLE {target} ADD COLUMN "{name}" {kind}')

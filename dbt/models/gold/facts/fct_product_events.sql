@@ -7,6 +7,7 @@ with product_rows as (
         hits.action_type = '6' and products.product_revenue_usd is not null as is_purchase -- repeated pages have no revenue
     from {{ ref('slv_hit_products') }} as products
     inner join {{ ref('slv_hits') }} as hits using (hit_key)
+    where {{ only_days('products.session_date') }} and {{ only_days('hits.session_date') }}
 )
 
 select

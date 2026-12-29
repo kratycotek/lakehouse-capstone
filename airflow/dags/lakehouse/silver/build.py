@@ -4,18 +4,20 @@ find_days -> build_table (once per table) -> publish_days
 """
 
 import datetime as dt
+import json
 import logging
 from dataclasses import dataclass, field
 
 import duckdb
 
-from lakehouse.lake import connect
-from lakehouse.silver import control
-from lakehouse.silver.dbt import TABLES, build_candidates, compile_models
-from lakehouse.silver.fingerprint import rules_version
+from lakehouse import control, dbt
+from lakehouse.fingerprint import rules_version
+from lakehouse.lake import add_new_columns, connect
 
 log = logging.getLogger(__name__)
 
+# From the top of the hierarchy to the bottom. A new level needs its dbt model and its name here, nothing else.
+TABLES = ("slv_sessions", "slv_hits", "slv_hit_products")
 MAX_BAD_DAYS = 3  # this many looks like a mistake in the SQL, not in the data
 
 
@@ -35,13 +37,14 @@ def find_days(run_id: str) -> dict | None:
     building, means that if bronze changes meanwhile, the next run notices.
     """
     con = connect()
-    control.ensure_table(con)
-    models = compile_models()
+    control.ensure_table(con, "silver")
+    models = dbt.compile_models("silver")
     if set(models) != set(TABLES):  # otherwise a new model would be built but never published
         raise RuntimeError(f"TABLES in build.py doesn't match the silver models in dbt: {sorted(models)}")
     version = rules_version(models)
     batches = control.bronze_batches(con)
-    new, changed = control.days_to_build(batches, control.last_published(con), version)
+    wanted = {day: (batch, version) for day, batch in batches.items()}
+    new, changed = control.days_to_build(wanted, control.last_published(con, "silver"))
     log.info("Silver rules %s: %s new day(s), %s changed day(s)", version, len(new), len(changed))
     if not new and not changed:
         return None
@@ -56,12 +59,26 @@ def build_table(plan: dict, table: str) -> None:
         raise RuntimeError(f"{table} failed: {'; '.join(problems)}")
 
 
+def build_candidates(days: list[dt.date], table: str | None = None) -> list[str]:
+    """Build and test these days in silver.candidates: one table, or all of them.
+
+    Return what went wrong; an empty list means all good.
+    """
+    settings = {"silver_schema": "candidates", "days": [day.isoformat() for day in days]}
+    # A test that compares two tables runs with the later one, because by then both are ready.
+    # Tests that compare silver with gold run with gold.
+    later = TABLES[TABLES.index(table) + 1 :] if table else ()
+    return dbt.problems(
+        "build", "--select", table or "silver", "--exclude", "gold", *later, "--vars", json.dumps(settings)
+    )
+
+
 def publish_days(plan: dict, all_tables_passed: bool) -> None:
     """Publish the candidates. If a table failed, publish only the good days and raise an error for the bad ones."""
     con = connect()
     batches = {dt.date.fromisoformat(day): batch for day, batch in plan["batches"].items()}
     run = Run(con, batches, plan["version"], plan["run_id"])
-    previous = control.last_published(con)
+    previous = control.last_published(con, "silver")
     if all_tables_passed:
         publish(run, list(batches))
         return
@@ -102,7 +119,7 @@ def publish_good_days(run: Run, days: list[dt.date]) -> None:
         return
     day = days[0]
     log.error("%s failed: %s", day, "; ".join(problems))
-    control.record(run.con, day, run.batches[day], run.version, "failed", None, run.run_id)
+    control.record(run.con, "silver", day, (run.batches[day], run.version), "failed", None, run.run_id)
     run.failed.append(day)
     if len(run.failed) == MAX_BAD_DAYS:
         raise RuntimeError(f"Stopped: {_failure_message(run.failed)}. This looks like a mistake in the SQL.")
@@ -124,17 +141,9 @@ def publish(run: Run, days: list[dt.date]) -> None:
             rows = con.execute(
                 "SELECT count(*) FROM silver.ga.slv_sessions WHERE session_date = ?", [day]
             ).fetchone()[0]
-            control.record(con, day, run.batches[day], run.version, "published", rows, run.run_id)
+            control.record(con, "silver", day, (run.batches[day], run.version), "published", rows, run.run_id)
         con.commit()
     except Exception:
         con.rollback()
         raise
     log.info("Published %s", ", ".join(map(str, days)))
-
-
-def add_new_columns(con: duckdb.DuckDBPyConnection, candidate: str, target: str) -> None:
-    """Add columns that only the candidate has. Days that aren't rebuilt show NULL there."""
-    existing = {row[0] for row in con.execute(f"DESCRIBE {target}").fetchall()}
-    for name, kind, *_ in con.execute(f"DESCRIBE {candidate}").fetchall():
-        if name not in existing:
-            con.execute(f'ALTER TABLE {target} ADD COLUMN "{name}" {kind}')

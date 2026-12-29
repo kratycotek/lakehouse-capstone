@@ -1,11 +1,15 @@
-"""Turn bronze into silver. Gold will be a second group in this DAG."""
+"""Turn bronze into silver, and silver into gold."""
 
 import datetime as dt
 
+from airflow.providers.standard.operators.empty import EmptyOperator
 from airflow.sdk import Asset, AssetOrTimeSchedule, CronTriggerTimetable, dag, task, task_group
 
+from lakehouse import gold as gold_layer
 from lakehouse import silver as silver_layer
 from lakehouse.alerts import log_failure
+
+DBT_POOL = "dbt"  # each dbt task can use 2 GB, so the pool limits how many run at once
 
 
 @dag(
@@ -29,18 +33,19 @@ from lakehouse.alerts import log_failure
 def transform():
     @task_group
     def silver():
-        @task.short_circuit  # an empty result skips all the tasks below
+        # An empty result skips the rest of silver, but not gold: gold's own SQL may have changed.
+        @task.short_circuit(ignore_downstream_trigger_rules=False)
         def find_days(this_run: str) -> dict | None:  # Airflow reserves the name run_id
             return silver_layer.find_days(this_run)
 
-        @task
+        @task(pool=DBT_POOL)
         def build(plan: dict, table: str) -> bool:
             silver_layer.build_table(plan, table)
             return True
 
         # Runs even if a table failed, to publish the good days, but not if find_days failed.
         # No retry: the next hourly run tries the bad days again.
-        @task(trigger_rule="all_done_min_one_success", retries=0)
+        @task(trigger_rule="all_done_min_one_success", retries=0, pool=DBT_POOL)
         def publish(plan: dict, all_tables_passed: bool | None) -> None:
             silver_layer.publish_days(plan, all_tables_passed=bool(all_tables_passed))
 
@@ -51,9 +56,50 @@ def transform():
             if previous is not None:
                 previous >> built
             previous = built
-        publish(plan, previous)
+        published = publish(plan, previous)
+        # Airflow judges a run by its last tasks. Without this one, a good gold would hide a failed silver.
+        published >> EmptyOperator(task_id="passed")
+        return published
 
-    silver()
+    @task_group
+    def gold():
+        @task.short_circuit(trigger_rule="all_done")  # silver may be skipped, or have failed for one bad day
+        def find_days(this_run: str) -> dict | None:
+            return gold_layer.find_days(this_run)
+
+        @task(pool=DBT_POOL)
+        def build(plan: dict, table: str) -> None:
+            gold_layer.build_table(plan, table)
+
+        # No retries: the same data gives the same answer. The next hourly run tries again.
+        @task(pool=DBT_POOL, retries=0)
+        def check(plan: dict) -> None:
+            gold_layer.check(plan)
+
+        @task(pool=DBT_POOL)
+        def publish(plan: dict) -> None:
+            gold_layer.publish(plan)
+
+        plan = find_days("{{ run_id }}")
+
+        @task_group
+        def dimensions():
+            for table in gold_layer.DIMENSIONS:
+                build.override(task_id=table)(plan, table)
+
+        @task_group
+        def facts():
+            first, *others = [build.override(task_id=table)(plan, table) for table in gold_layer.FACTS]
+            first >> others  # they take their keys from fct_sessions
+
+        @task_group
+        def daily():
+            for table in gold_layer.DAILY:
+                build.override(task_id=table)(plan, table)
+
+        dimensions() >> facts() >> daily() >> check(plan) >> publish(plan)
+
+    silver() >> gold()
 
 
 transform()
