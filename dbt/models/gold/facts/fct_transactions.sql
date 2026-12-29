@@ -17,4 +17,4 @@ select
     hits.transaction_shipping_usd as shipping_usd -- not part of order_revenue_usd
 from {{ ref('slv_hits') }} as hits
 inner join {{ ref('fct_sessions') }} as visits using (session_key)
-where hits.transaction_revenue_usd is not null
+where hits.transaction_revenue_usd is not null and {{ only_days('hits.session_date') }}

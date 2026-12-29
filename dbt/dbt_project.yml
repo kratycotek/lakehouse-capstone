@@ -15,4 +15,4 @@ models:
     gold:
       +database: gold
       +materialized: table
-      +schema: ga
+      +schema: "{{ var('gold_schema', 'ga') }}" # built in "candidates" first, like silver

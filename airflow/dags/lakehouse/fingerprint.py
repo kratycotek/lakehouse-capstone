@@ -1,4 +1,4 @@
-"""Turn the silver SQL into one short version number that changes only when the logic changes."""
+"""Turn the SQL of a layer into one short version number that changes only when the logic changes."""
 
 import hashlib
 

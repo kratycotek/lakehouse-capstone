@@ -34,7 +34,8 @@ no `published` row. Only the latest one counts, so undoing a SQL change also cau
 | Last run failed or crashed | latest published row is missing or old | try again |
 | Nothing changed | nothing | do nothing |
 
-Gold uses the same rule. Its version includes silver's, so a silver change also rebuilds gold.
+Gold uses the same rule and has its own table, `gold.ga.load_control`. Its version includes silver's, so a silver change also rebuilds
+gold. How gold is published: [decisions.md](decisions.md), decision 21.
 
 ## Check before publishing
 1. Find the days that need work.

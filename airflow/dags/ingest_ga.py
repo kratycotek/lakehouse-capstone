@@ -1,4 +1,4 @@
-"""Load Google Analytics sessions into bronze, one day per run."""
+"""Load Google Analytics sessions into bronze, one day per run. Use "make backfill" to load many days."""
 
 import datetime as dt
 
@@ -10,9 +10,9 @@ from lakehouse.bronze import load_day
 
 @dag(
     schedule="@daily",
-    start_date=dt.datetime(2016, 11, 30, tzinfo=dt.UTC),
-    end_date=dt.datetime(2016, 12, 2, tzinfo=dt.UTC),
-    catchup=True,  # the dates are in the past, so create the runs we "missed"
+    start_date=dt.datetime(2016, 11, 1, tzinfo=dt.UTC),
+    end_date=dt.datetime(2017, 2, 28, tzinfo=dt.UTC),
+    catchup=False,  # past days are loaded by "make backfill", which pauses transform meanwhile
     default_args={"on_failure_callback": log_failure},  # applies to every task in this DAG
 )
 def ingest_ga():

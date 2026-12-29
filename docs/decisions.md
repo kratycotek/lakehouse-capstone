@@ -202,6 +202,28 @@ of the buyers and disagree with conversion.
 **Why:** 27 visits have no entrance. With this row, every kind of join keeps them. They have no orders, but the same rule protects
 revenue if that changes. The first hit is not a good replacement: in 755 visits it isn't the entrance.
 
+## 21. Gold is published completely or not at all
+**Decision:** all gold tables are built and tested in `gold.candidates` first. If one table or test fails, gold keeps its complete
+previous version. Silver works differently: there, each day passes or fails on its own (decision 6).
+
+**Example:** `agg_product_daily` fails its test. Power BI still shows the previous version of every table, also of the ones that passed.
+
+**Why:** gold tables are read together. With new dimensions next to old facts, a visitor could have 3 sessions in `dim_visitor` and
+only 2 in `fct_sessions`. A failed gold test also points to a mistake in our SQL more often than to one bad day.
+
+**How it runs:** one task per table, two at a time, because each can use 2 GB of memory.
+
+| Step | What it does |
+|---|---|
+| `find_days` | Finds the days whose silver data or gold SQL changed. If there are none, gold stops here |
+| `dimensions` | Rebuilds them completely, because one row can summarize many days |
+| `facts` | Builds only the changed days. `fct_sessions` goes first, because the others take their keys from it |
+| `daily` | Builds only the changed days, from the facts |
+| `check` | Runs every gold test, also the ones that compare tables with each other and with silver |
+| `publish` | Shows everything at once and records the days in `gold.ga.load_control` |
+
+**Full refresh:** when every day has to be rebuilt, for example after a change in the gold SQL, the tables are replaced completely.
+
 # Differences from the project guide
 Bronze loading all 15 columns is explained in decision 2.
 

@@ -5,8 +5,9 @@ import datetime as dt
 import duckdb
 import pytest
 
-from lakehouse.silver import build, control, dbt
-from lakehouse.silver.fingerprint import rules_version
+from lakehouse import control, dbt
+from lakehouse.fingerprint import rules_version
+from lakehouse.silver import build
 
 DAYS = [dt.date(2016, 12, d) for d in (1, 2, 3, 4)]
 SQL = "select a, 'x -- y' as b from t where a = 1"
@@ -41,13 +42,13 @@ def run(monkeypatch):
     con = duckdb.connect()
     con.execute("ATTACH ':memory:' AS silver")
     con.execute("CREATE SCHEMA silver.candidates")
-    control.ensure_table(con)
+    control.ensure_table(con, "silver")
     run = build.Run(con, dict.fromkeys(DAYS, "batch1"), "v1", "run1")
     run.bad = set()
     run.extra = ""
 
     def fake_dbt(days):
-        for table in dbt.TABLES:
+        for table in build.TABLES:
             values = ", ".join(f"(DATE '{day}')" for day in days)
             con.execute(
                 f"CREATE OR REPLACE TABLE silver.candidates.{table} AS "
@@ -64,7 +65,8 @@ def silver(run):
 
 
 def to_build(run):
-    return control.days_to_build(run.batches, control.last_published(run.con), run.version)
+    wanted = {day: (batch, run.version) for day, batch in run.batches.items()}
+    return control.days_to_build(wanted, control.last_published(run.con, "silver"))
 
 
 def test_nothing_to_do_after_publishing(run):
@@ -126,8 +128,8 @@ def test_dbt_tests_are_not_part_of_the_rules(monkeypatch):
         {"unique_id": "model.lakehouse.slv_hits", "status": "success", "compiled_code": SQL},
         {"unique_id": "test.lakehouse.some_test", "status": "success", "compiled_code": "select 1"},
     ]
-    monkeypatch.setattr(dbt, "_run", lambda *args: results)
-    assert dbt.compile_models() == {"slv_hits": SQL}
+    monkeypatch.setattr(dbt, "run", lambda *args: results)
+    assert dbt.compile_models("silver") == {"slv_hits": SQL}
 
 
 def test_stops_when_the_sql_looks_wrong(run):
@@ -153,10 +155,10 @@ def test_a_table_skips_tests_that_need_a_later_table(monkeypatch, table, later):
         "message": "OK",
         "execution_time": 0.1,
     }
-    monkeypatch.setattr(dbt, "_run", lambda *args: calls.append(args) or [done])
-    assert dbt.build_candidates(DAYS, table) == []
-    excluded = calls[0][calls[0].index("--exclude") + 1 :] if "--exclude" in calls[0] else ()
-    assert excluded == later
+    monkeypatch.setattr(dbt, "run", lambda *args: calls.append(args) or [done])
+    assert build.build_candidates(DAYS, table) == []
+    options = calls[0]
+    assert options[options.index("--exclude") + 1 : options.index("--vars")] == ("gold", *later)
 
 
 def test_the_warning_is_logged_when_it_stops_early(run, monkeypatch, caplog):

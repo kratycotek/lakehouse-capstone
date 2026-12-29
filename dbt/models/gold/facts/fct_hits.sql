@@ -2,6 +2,7 @@
 with hits as (
     select *, {{ page_key() }} as page_key
     from {{ ref('slv_hits') }}
+    where {{ only_days('session_date') }}
 )
 
 select

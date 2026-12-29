@@ -7,6 +7,7 @@ with hit_summary as (
         bool_or(action_type = '3') as has_add_to_cart,
         bool_or(action_type = '5') as has_checkout
     from {{ ref('slv_hits') }}
+    where {{ only_days('session_date') }}
     group by session_key
 )
 
@@ -40,3 +41,4 @@ select
     is_true_direct
 from {{ ref('slv_sessions') }}
 left join hit_summary using (session_key)
+where {{ only_days('session_date') }}
