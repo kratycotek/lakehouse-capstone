@@ -1243,8 +1243,10 @@ dependencies = [
     { name = "dbt-duckdb" },
     { name = "duckdb" },
     { name = "google-cloud-bigquery", extra = ["bqstorage"] },
+    { name = "jsonschema" },
     { name = "pyarrow" },
     { name = "pyiceberg", extra = ["pyarrow", "pyiceberg-core"] },
+    { name = "pyyaml" },
     { name = "sqlglot" },
 ]
 
@@ -1261,8 +1263,10 @@ requires-dist = [
     { name = "dbt-duckdb", specifier = "==1.12.0" },
     { name = "duckdb", specifier = "==1.5.6" },
     { name = "google-cloud-bigquery", extras = ["bqstorage"], specifier = "==3.47.1" },
+    { name = "jsonschema", specifier = "==4.26.0" },
     { name = "pyarrow", specifier = "==25.0.1" },
     { name = "pyiceberg", extras = ["pyarrow", "pyiceberg-core"], specifier = "==0.12.0" },
+    { name = "pyyaml", specifier = "==6.0.5" },
     { name = "sqlglot", specifier = "==30.41.0" },
 ]
 

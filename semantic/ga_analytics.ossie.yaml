@@ -1,0 +1,245 @@
+# The only place where metrics are defined. Power BI and the AI agent both read this file.
+version: 0.3.0.dev0
+name: ga_analytics
+description: Visits and orders of the Google Merchandise Store.
+
+datasets:
+  - name: fct_sessions
+    source: ga.fct_sessions
+    primary_key: [session_key]
+    description: One row per visit.
+    ai_context: {synonyms: [visits, sessions]}
+    fields:
+      - name: session_key
+        expression: {sql: session_key}
+        datatype: String
+        description: "Key of the visit."
+        extended_metadata: {hidden: true}
+      - name: session_date
+        expression: {sql: session_date}
+        datatype: Date
+        description: "Day of the visit in the shop's time zone (Pacific)."
+        extended_metadata: {hidden: true}
+      - name: visitor_id
+        expression: {sql: visitor_id}
+        datatype: String
+        description: "A browser, not a person."
+        extended_metadata: {hidden: true}
+      - name: channel_key
+        expression: {sql: channel_key}
+        datatype: String
+        extended_metadata: {hidden: true}
+      - name: device_key
+        expression: {sql: device_key}
+        datatype: String
+        extended_metadata: {hidden: true}
+      - name: geography_key
+        expression: {sql: geography_key}
+        datatype: String
+        extended_metadata: {hidden: true}
+      - name: visits
+        expression: {sql: visits}
+        datatype: Integer
+        description: "Always 1 so far."
+        extended_metadata: {hidden: true}
+      - name: pageviews
+        expression: {sql: pageviews}
+        datatype: Integer
+        description: "Pages viewed in the visit."
+      - name: transactions
+        expression: {sql: transactions}
+        datatype: Integer
+        description: "Number of orders in the visit."
+        extended_metadata: {hidden: true}
+      - name: revenue_usd
+        expression: {sql: revenue_usd}
+        datatype: Decimal
+        description: "Google's total for the visit, the official revenue (decision 10)."
+        extended_metadata: {hidden: true}
+      - name: has_purchase
+        expression: {sql: has_purchase}
+        datatype: Boolean
+        description: "The visit has at least one order."
+      - name: is_bounce
+        expression: {sql: is_bounce}
+        datatype: Boolean
+        description: "Google counted the visit as a bounce."
+      - name: is_new_visitor
+        expression: {sql: is_new_visitor}
+        datatype: Boolean
+        description: "The visitor's first visit, according to Google."
+
+  - name: dim_date
+    source: ga.dim_date
+    primary_key: [date_day]
+    description: One row per calendar day.
+    ai_context: {synonyms: [calendar]}
+    fields:
+      - name: date_day
+        expression: {sql: date_day}
+        datatype: Date
+        description: "The day."
+      - name: month_start
+        expression: {sql: month_start}
+        datatype: Date
+        description: "First day of the month."
+      - name: month_name
+        expression: {sql: month_name}
+        datatype: String
+      - name: month
+        expression: {sql: month}
+        datatype: Integer
+      - name: quarter
+        expression: {sql: quarter}
+        datatype: Integer
+      - name: year
+        expression: {sql: year}
+        datatype: Integer
+      - name: day_name
+        expression: {sql: day_name}
+        datatype: String
+      - name: day_of_week
+        expression: {sql: day_of_week}
+        datatype: Integer
+        description: "1 is Monday."
+      - name: is_weekend
+        expression: {sql: is_weekend}
+        datatype: Boolean
+
+  - name: dim_channel
+    source: ga.dim_channel
+    primary_key: [channel_key]
+    description: Where the visit came from.
+    ai_context: {synonyms: [traffic source, acquisition]}
+    fields:
+      - name: channel_key
+        expression: {sql: channel_key}
+        datatype: String
+        extended_metadata: {hidden: true}
+      - name: channel
+        expression: {sql: channel}
+        datatype: String
+        description: "Google's channel, such as Organic Search. Use this for reports."
+      - name: source
+        expression: {sql: source}
+        datatype: String
+        description: "On 94 of 120 days, Google search visits are recorded as (direct) here."
+      - name: medium
+        expression: {sql: medium}
+        datatype: String
+      - name: campaign
+        expression: {sql: campaign}
+        datatype: String
+      - name: is_paid
+        expression: {sql: is_paid}
+        datatype: Boolean
+        description: "Paid Search, Display and Other Advertising (decision 18)."
+
+  - name: dim_device
+    source: ga.dim_device
+    primary_key: [device_key]
+    description: Device and browser of the visit.
+    ai_context: {synonyms: [device]}
+    fields:
+      - name: device_key
+        expression: {sql: device_key}
+        datatype: String
+        extended_metadata: {hidden: true}
+      - name: device_category
+        expression: {sql: device_category}
+        datatype: String
+        description: "desktop, mobile or tablet."
+      - name: browser
+        expression: {sql: browser}
+        datatype: String
+      - name: operating_system
+        expression: {sql: operating_system}
+        datatype: String
+
+  - name: dim_geography
+    source: ga.dim_geography
+    primary_key: [geography_key]
+    description: Where the visitor was.
+    ai_context: {synonyms: [location]}
+    fields:
+      - name: geography_key
+        expression: {sql: geography_key}
+        datatype: String
+        extended_metadata: {hidden: true}
+      - name: continent
+        expression: {sql: continent}
+        datatype: String
+      - name: subcontinent
+        expression: {sql: subcontinent}
+        datatype: String
+      - name: country
+        expression: {sql: country}
+        datatype: String
+      - name: region
+        expression: {sql: region}
+        datatype: String
+      - name: city
+        expression: {sql: city}
+        datatype: String
+
+relationships:
+  - name: sessions_to_date
+    from: fct_sessions
+    to: dim_date
+    from_columns: [session_date]
+    to_columns: [date_day]
+  - name: sessions_to_channel
+    from: fct_sessions
+    to: dim_channel
+    from_columns: [channel_key]
+    to_columns: [channel_key]
+  - name: sessions_to_device
+    from: fct_sessions
+    to: dim_device
+    from_columns: [device_key]
+    to_columns: [device_key]
+  - name: sessions_to_geography
+    from: fct_sessions
+    to: dim_geography
+    from_columns: [geography_key]
+    to_columns: [geography_key]
+
+metrics:
+  - name: sessions
+    description: Number of visits.
+    ai_context: {synonyms: [visits, traffic]}
+    expression: {sql: SUM(fct_sessions.visits)}
+
+  - name: users
+    description: Number of different visitors. Can't be added up across days or channels.
+    ai_context: {synonyms: [visitors, unique visitors]}
+    expression: {sql: COUNT(DISTINCT fct_sessions.visitor_id)}
+
+  - name: orders
+    description: Number of recorded purchases. One visit can have several.
+    ai_context: {synonyms: [transactions, purchases]}
+    expression: {sql: SUM(fct_sessions.transactions)}
+
+  - name: revenue
+    description: Google's total per visit in US dollars, without tax and shipping (decision 10).
+    ai_context: {synonyms: [sales, turnover]}
+    expression: {sql: SUM(fct_sessions.revenue_usd)}
+
+  # Ratios need their own DAX, because the converter only translates simple totals.
+  - name: conversion_rate
+    description: Share of visits with at least one order. A visit with three orders counts once.
+    ai_context: {synonyms: [conversion]}
+    expression:
+      sql: SUM(CASE WHEN fct_sessions.has_purchase THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(fct_sessions.visits), 0)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_purchase] = TRUE())), SUM(fct_sessions[visits]))
+
+  - name: average_order_value
+    description: Revenue per order in US dollars.
+    ai_context: {synonyms: [AOV, basket size]}
+    expression:
+      sql: SUM(fct_sessions.revenue_usd) / NULLIF(SUM(fct_sessions.transactions), 0)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: DIVIDE(SUM(fct_sessions[revenue_usd]), SUM(fct_sessions[transactions]))
