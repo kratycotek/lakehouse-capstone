@@ -1,0 +1,30 @@
+# The AI agent and its chat page: http://localhost:8501
+services:
+  agent:
+    build: .
+    image: lakehouse-agent
+    restart: unless-stopped
+    environment:
+      SERVING_DB_PASSWORD: ${SERVING_DB_PASSWORD} # the read-only login that Power BI uses
+      AGENT_DATABASE_HOST: postgres
+      AGENT_DATA_DIR: /data
+      HOME: /data # the SDK keeps its conversations here
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-} # without it, only the chat doesn't work
+    volumes:
+      - agentdata:/data
+    ports:
+      - "127.0.0.1:8501:8501"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8501/')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+      start_interval: 2s
+
+volumes:
+  agentdata:
+    name: lakehouse_agentdata

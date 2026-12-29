@@ -311,6 +311,19 @@ Power BI gets a new formula only after `make powerbi` and a refresh, so do both 
 - **"Why did revenue drop?"** The change is split into days, visits per day, orders per visit and revenue per order. The parts add up to the whole change. This shows what changed, not why. We don't use `conversion_rate` here, because it counts a visit with three orders once (1.16%), while orders per visit counts all three (1.20%).
 - **No metric fits:** the agent may write its own SELECT, and the answer says "not a governed metric, not confirmed".
 
+## 27. The agent runs on Claude
+**Decision:** the agent uses the Claude Agent SDK. The guide asks for an open-source model through Groq or Ollama.
+
+**Why:** we could reuse a tested agent, including its chat page. Groq's free plan allows 100 requests a day, and one question needs two
+or more. Ollama needs more memory than this machine has left next to the lakehouse.
+
+**What we give up:** questions and query results leave the machine, and every question costs a little. The data is Google's public sample.
+
+**The model can be replaced:** its name is a setting (`AGENT_MODEL`). Formulas, dates, limits and warnings are in our own code and in
+Ossie, not in the model.
+
+**The page** is one HTML file instead of React, TypeScript and Tailwind, because it already does what we need.
+
 # Differences from the project guide
 Bronze loading all 15 columns is explained in decision 2.
 
@@ -321,6 +334,7 @@ Bronze loading all 15 columns is explained in decision 2.
 | Silver removes duplicates | A duplicate key fails that day | A duplicate means that something went wrong, so we want to see it |
 | Code in `ingestion/` | Code in `airflow/dags/lakehouse/` | Airflow can import it directly, and bronze and silver share the same connections |
 | The agent queries gold | It reads `serving`, the checked copy of gold | Decision 25 |
+| An open-source model through Groq or Ollama, and a React page | Claude, and one HTML page | Decision 27 |
 
 `parent_sku` and `parent_match` are extra columns that the guide doesn't mention (decision 15).
 
