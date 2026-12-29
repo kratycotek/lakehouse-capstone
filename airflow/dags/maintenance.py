@@ -61,9 +61,8 @@ def maintenance():
 
         return group()
 
-    bronze()
-    lake_group("silver")
-    lake_group("gold")
+    # One layer at a time: together they need almost all the memory that Docker has.
+    bronze() >> lake_group("silver") >> lake_group("gold")
 
 
 maintenance()
