@@ -3,7 +3,7 @@
 import logging
 
 from lakehouse.lake import attach_gold_at, attach_serving, connect
-from lakehouse.semantic import dataset_sql, find_problems, load_model
+from lakehouse.semantic import MODEL, dataset_sql, find_problems, load_model
 
 log = logging.getLogger(__name__)
 
@@ -49,5 +49,12 @@ def copy(version: int) -> None:
             f"FOREIGN KEY ({', '.join(link['from_columns'])}) "
             f"REFERENCES serving_next.{link['to']} ({', '.join(link['to_columns'])})"
         )
+    # The agent reads its definitions from here, so it never uses a formula that wasn't checked with this data.
+    con.execute(
+        """
+        CREATE TABLE serving.serving_next.release AS
+        SELECT ?::BIGINT AS gold_version, now()::TIMESTAMPTZ AS published_at, ? AS ossie_file""",
+        [version, MODEL.read_text()],
+    )
     postgres("DROP SCHEMA IF EXISTS serving CASCADE; ALTER SCHEMA serving_next RENAME TO serving")
     log.info("Power BI now reads gold version %s", version)
