@@ -10,6 +10,6 @@ with hits as (
 )
 
 select
-    md5(session_key || '|' || hit.hitNumber) as hit_key,
+    {{ to_key("session_key || '|' || hit.hitNumber") }} as hit_key,
     *
 from hits

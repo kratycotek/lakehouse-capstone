@@ -11,7 +11,7 @@ import logging
 
 from lakehouse import control, dbt
 from lakehouse.fingerprint import rules_version
-from lakehouse.lake import add_new_columns, connect
+from lakehouse.lake import add_new_columns, connect, has_other_types
 
 log = logging.getLogger(__name__)
 
@@ -81,6 +81,8 @@ def publish(plan: dict) -> None:
             if table in DIMENSIONS or plan["all_days"]:
                 con.execute(f"CREATE OR REPLACE TABLE {target} AS SELECT * FROM {candidate}")
                 continue
+            if has_other_types(con, candidate, target):
+                raise RuntimeError(f"{table}: a column has a new type, so every day must be rebuilt together")
             add_new_columns(con, candidate, target)
             con.execute(f"DELETE FROM {target} WHERE {these_days}")
             con.execute(f"INSERT INTO {target} BY NAME SELECT * FROM {candidate}")

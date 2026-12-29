@@ -1,6 +1,6 @@
 -- Bronze sessions plus session_key. The key is made once here, so all three silver tables share the same one.
 select
-    md5(fullVisitorId || '|' || visitId || '|' || date) as session_key,
+    {{ to_key("fullVisitorId || '|' || visitId || '|' || date") }} as session_key,
     *
 from {{ source('bronze', 'sessions') }}
 where {{ only_days('date') }}
