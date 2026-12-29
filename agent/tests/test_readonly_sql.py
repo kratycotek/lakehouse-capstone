@@ -77,7 +77,7 @@ def test_the_answer_is_labelled_and_can_be_explained(catalog: Catalog, warehouse
     args = run_readonly_sql.Args.model_validate({"sql": sql, "period": PERIOD})
     result = asyncio.run(run_readonly_sql.run_readonly_sql(args, catalog, warehouse))
     assert result.rows == [{"visits": 2}]
-    assert "not a governed metric, not confirmed" in result.for_agent()
+    assert "Not a governed metric, not confirmed" in result.for_agent()
 
     results = Results()
     results.add(result)

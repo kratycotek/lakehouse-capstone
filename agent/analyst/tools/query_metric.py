@@ -33,7 +33,7 @@ async def query_metric(request: MetricRequest, catalog: Catalog, database: Datab
     rows = await database.query(query.sql, list(query.values))
     warnings = [] if (period, other) == (request.period, request.compare_with) else [ONLY_LOADED]
     if asked.metrics != request.metrics or any(model.metrics[name].is_ratio for name in asked.metrics):
-        warnings += _few_orders(rows[: asked.limit])
+        warnings += few_orders(rows[: asked.limit])
     sql = readable(query)
     return Result(
         id=result_id(sql, catalog.state),
@@ -57,15 +57,20 @@ def _with_orders(metrics: list[str], model: SemanticModel) -> list[str]:
     return [*metrics, ORDERS] if wanted and ORDERS in model.metrics and ORDERS not in metrics else metrics
 
 
-def _few_orders(rows: list[Row]) -> list[str]:
+def few_orders(rows: list[Row]) -> list[str]:
+    """A warning for each row whose average or rate rests on too few orders."""
     warnings: list[str] = []
     for row in rows:
         counts = [row[name] for name in (ORDERS, f"{ORDERS}_before") if name in row]
         few = [count for count in counts if isinstance(count, int | float) and count < FEW_ORDERS]
         if few:
             who = ", ".join(value for value in row.values() if isinstance(value, str)) or "This result"
-            warnings.append(f"{who}: the average or rate rests on only {min(few)} orders")
+            warnings.append(f"{who}: the average or rate rests on only {_orders(min(few))}")
     return warnings
+
+
+def _orders(count: float) -> str:
+    return "1 order" if count == 1 else f"{count} orders"
 
 
 async def _spelled(item: Filter, model: SemanticModel, database: Database) -> Filter:
