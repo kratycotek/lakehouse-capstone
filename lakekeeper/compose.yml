@@ -10,6 +10,8 @@ services:
       LAKEKEEPER__PG_DATABASE_URL_WRITE: postgresql://lakekeeper:${LAKEKEEPER_DB_PASSWORD}@postgres:5432/lakekeeper
       LAKEKEEPER__PG_ENCRYPTION_KEY: ${LAKEKEEPER_ENCRYPTION_KEY:?LAKEKEEPER_ENCRYPTION_KEY is not set in .env}
       LAKEKEEPER__BASE_URI: http://lakekeeper:8181
+      # Always hand out new storage keys. After the computer sleeps, remembered keys can be expired.
+      LAKEKEEPER__CACHE__STC__ENABLED: "false"
     depends_on:
       postgres:
         condition: service_healthy
