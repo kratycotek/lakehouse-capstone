@@ -249,6 +249,28 @@ keeps the previous tables.
 **Ossie version:** Ossie is still a draft. We use `0.3.0.dev0`, with its schema stored in `semantic/`, because the Power BI converter
 expects that version.
 
+## 23. Old versions are kept for 14 days
+**Decision:** the `maintenance` DAG runs every Monday. For bronze, silver and gold it does three steps, in this order:
+
+| Step | What it does |
+|---|---|
+| `merge_files` | Combines small files. The rows stay the same, including their batch ID, so silver doesn't rebuild |
+| `expire_versions` | Forgets versions older than 14 days. The current one always stays |
+| `delete_files` | Deletes files that no remaining version uses |
+
+**Example:** loading bronze day by day gave 120 files for only 90 MB.
+
+**Why 14 days:** long enough to notice a mistake and go back, and storage doesn't keep growing. Forever would also work at this
+size, but silver keeps a copy of every rebuilt day.
+
+**How deleting stays safe:**
+- Files younger than one day always stay, because a running query or load may need them.
+- If a file that bronze needs isn't in the list of files, nothing is deleted.
+- If the number of rows changed while merging, the run stops before anything is deleted.
+- Nothing can load or build in a layer while it is being cleaned.
+
+**Remember:** a version older than 14 days can't be restored. Reloading the day from BigQuery always works.
+
 # Differences from the project guide
 Bronze loading all 15 columns is explained in decision 2.
 
