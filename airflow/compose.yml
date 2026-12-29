@@ -24,11 +24,13 @@ x-airflow: &airflow
     DBT_PROFILES_DIR: /opt/dbt
     DBT_TARGET_PATH: /tmp/dbt/target
     DBT_LOG_PATH: /tmp/dbt/logs
+    SEMANTIC_DIR: /opt/semantic
     DUCKLAKE_DB_PASSWORD: ${DUCKLAKE_DB_PASSWORD}
     SILO_PIPELINE_PASSWORD: ${SILO_PIPELINE_PASSWORD}
   volumes:
     - ./dags:/opt/airflow/dags:ro
     - ../dbt:/opt/dbt:ro
+    - ../semantic:/opt/semantic:ro
     - type: bind
       source: ${HOME}/.config/gcloud/application_default_credentials.json
       target: /opt/gcloud/adc.json
