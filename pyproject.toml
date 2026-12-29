@@ -21,6 +21,10 @@ dev = [
     "pytest>=8.3",
     "ruff>=0.9",
 ]
+# Only for semantic/build_powerbi.py. One fixed commit, because the converter has no release yet.
+powerbi = [
+    "apache-ossie-microsoft @ git+https://github.com/apache/ossie-converters@b55262395f66eeec87d770afc3fc5e2d44fd0e5d#subdirectory=microsoft",
+]
 
 [tool.uv]
 constraint-dependencies = ["tenacity<9.2", "cryptography<51"]

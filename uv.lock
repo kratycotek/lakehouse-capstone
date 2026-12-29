@@ -296,6 +296,15 @@ wheels = [
 ]
 
 [[package]]
+name = "apache-ossie-microsoft"
+version = "0.2.0.dev0"
+source = { git = "https://github.com/apache/ossie-converters?subdirectory=microsoft&rev=b55262395f66eeec87d770afc3fc5e2d44fd0e5d#b55262395f66eeec87d770afc3fc5e2d44fd0e5d" }
+dependencies = [
+    { name = "pyyaml" },
+    { name = "sqlglot" },
+]
+
+[[package]]
 name = "argcomplete"
 version = "3.9.3"
 source = { registry = "https://pypi.org/simple" }
@@ -1256,6 +1265,9 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
 ]
+powerbi = [
+    { name = "apache-ossie-microsoft" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -1276,6 +1288,7 @@ dev = [
     { name = "pytest", specifier = ">=8.3" },
     { name = "ruff", specifier = ">=0.9" },
 ]
+powerbi = [{ name = "apache-ossie-microsoft", git = "https://github.com/apache/ossie-converters?subdirectory=microsoft&rev=b55262395f66eeec87d770afc3fc5e2d44fd0e5d" }]
 
 [[package]]
 name = "lazy-importer"

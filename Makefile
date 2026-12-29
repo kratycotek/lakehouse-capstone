@@ -1,4 +1,4 @@
-.PHONY: up test backfill
+.PHONY: up test backfill powerbi
 
 FROM ?= 2016-11-01
 TO ?= 2017-02-28
@@ -13,3 +13,6 @@ test: ## Unit tests and lint, without Docker
 
 backfill: ## Load bronze day by day, then build silver and gold once
 	scripts/backfill.sh $(FROM) $(TO)
+
+powerbi: ## Build the Power BI model from the Ossie file
+	uv run --group powerbi python semantic/build_powerbi.py
