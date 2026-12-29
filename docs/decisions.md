@@ -224,6 +224,31 @@ only 2 in `fct_sessions`. A failed gold test also points to a mistake in our SQL
 
 **Full refresh:** when every day has to be rebuilt, for example after a change in the gold SQL, the tables are replaced completely.
 
+## 22. Power BI only gets numbers that equal BigQuery
+**Decision:** the `publish` DAG runs when gold has new data, and once a day. Each step runs only if the one before it passed:
+
+| Step | What it does |
+|---|---|
+| `reconcile` | Compares sessions, orders and revenue of every day with BigQuery and stores the result in `gold.ga.reconciliation` |
+| `check_ossie` | Checks that the Ossie file is valid and that its columns, keys and metrics work on gold |
+| `copy` | Copies the tables and columns named in the Ossie file to PostgreSQL, in the schema `serving` |
+
+**Why per day:** if $100 of December 1 is counted on December 2, the four-month total is still right. Per day, both are wrong.
+
+**Why after gold is published:** BigQuery being unreachable must not stop gold. A wrong number can be in gold for a while, but it
+never reaches Power BI.
+
+**One version for all steps:** `reconcile` remembers which DuckLake version of gold it compared, and `copy` reads that same version,
+even if gold changes in between.
+
+**Everything at once:** the new tables are filled in `serving_next` and then swapped in one transaction. If something fails, Power BI
+keeps the previous tables.
+
+**Cost:** BigQuery bills 10 MB per run, its minimum. 1 TB a month is free.
+
+**Ossie version:** Ossie is still a draft. We use `0.3.0.dev0`, with its schema stored in `semantic/`, because the Power BI converter
+expects that version.
+
 # Differences from the project guide
 Bronze loading all 15 columns is explained in decision 2.
 

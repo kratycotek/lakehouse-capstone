@@ -32,6 +32,19 @@ def connect() -> duckdb.DuckDBPyConnection:
     return con
 
 
+def attach_gold_at(con: duckdb.DuckDBPyConnection, version: int) -> None:
+    """Add gold as it was at this version, read-only, under the name checked_gold."""
+    con.execute(f"""
+        ATTACH 'ducklake:postgres:dbname=ducklake_gold' AS checked_gold (
+            META_SECRET ducklake_login, SNAPSHOT_VERSION {int(version)}
+        )""")
+
+
+def attach_serving(con: duckdb.DuckDBPyConnection) -> None:
+    """Add the PostgreSQL database that Power BI reads."""
+    con.execute("ATTACH 'dbname=serving' AS serving (TYPE postgres, SECRET ducklake_login)")
+
+
 def add_new_columns(con: duckdb.DuckDBPyConnection, candidate: str, target: str) -> None:
     """Add columns that only the candidate has. Days that aren't rebuilt show NULL there."""
     existing = {row[0] for row in con.execute(f"DESCRIBE {target}").fetchall()}

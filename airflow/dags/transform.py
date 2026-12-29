@@ -76,7 +76,7 @@ def transform():
         def check(plan: dict) -> None:
             gold_layer.check(plan)
 
-        @task(pool=DBT_POOL)
+        @task(pool=DBT_POOL, outlets=[Asset("gold")])  # starts the publish DAG
         def publish(plan: dict) -> None:
             gold_layer.publish(plan)
 
