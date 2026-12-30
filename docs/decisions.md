@@ -148,7 +148,8 @@ on the loaded days share the lowest SKU with the same name.
 **Why:** by SKU, 202 of 359 viewed products look as if nobody bought them. By parent, it is 21. Details:
 [data-findings.md](data-findings.md), finding 7.
 
-**Remember:** compare views with purchases by `parent_sku`, never by `product_sku`. `agg_product_daily` stays per date and SKU, and
+**Remember:** compare views with purchases by `parent_sku`, never by `product_sku`. `agg_product_daily` has one row per date,
+SKU, channel, device and place, so the report can filter products by all of them, and
 ratios such as "bought per view" are defined only in Ossie.
 
 **Checked on other months:** the number is only used when the name finds nothing. From November to February it links 22 bought SKUs,
@@ -300,7 +301,8 @@ device or place doesn't exist, and other tools can see how the tables belong tog
 
 Power BI gets a new formula only after `make powerbi` and a refresh, so do both in the same release.
 
-**What we give up:** `serving` holds only the latest copy, so the agent can't answer "what did this number look like last week?".
+**What `serving` can't do:** it holds only the latest copy. For "what did this number look like last week?" the agent reads an old version of
+gold (decision 29).
 
 ## 26. The agent's answers about dates, changes and small numbers
 **Decision:**
@@ -324,6 +326,60 @@ Ossie, not in the model.
 
 **The page** is one HTML file instead of React, TypeScript and Tailwind, because it already does what we need.
 
+## 28. The report has five pages, and conflicting numbers get their own name
+**Decision:** one page per business question: overview, channels, audience, funnel and products. Every comparison says "Better" or
+"Worse" in words.
+
+**Example (December 2016):** four pairs of numbers looked wrong, but each measures something else:
+
+| Numbers | Why they differ | In the report |
+|---|---|---|
+| 74.6% and 70.8% of carts lost | 180 of 1,395 buying visits have no recorded add to cart | 74.6%, with the 180 explained next to it |
+| Revenue $167,324.05 and $167,566.05 | 40 visits have several orders, and each order repeats a small extra (finding 4) | "Revenue" and "Product sales", with the $242.00 shown |
+| Referral: 734 orders and 6.39% conversion | 696 visits bought something, and 26 of them bought more than once | "Buying visits" and "Orders" side by side |
+| Order lines per 100 views above 100 | 1,341 of 3,900 product purchases have no recorded view in that visit | Views and order lines are shown, and it isn't called conversion |
+
+**Comparing periods:** "Comparing by" decides whether the list shows months or weeks. Only complete ones can be chosen or compared.
+Power BI keeps the old choice after switching, so a month then stands for its last full week, and a week for its month. A text over the list shows the period that is really used.
+
+**Verdicts:** totals of months are judged per day, and a change under 1% is "about the same". Orders, visits, carts or views must reach a
+minimum in both periods: 30 orders or order lines (decision 26), 100 of the others. Days are compared with the same weekday.
+
+**Few measures:** a change and a verdict are numbers with a text as their format, and the visuals color them by their sign. So each compared
+metric needs three measures (before, change, verdict) instead of six.
+
+**Where it is defined:** metrics are only in Ossie. `semantic/report_model.py` generates the comparisons from them. The guide asks for
+month-over-month measures in Ossie too, but then each metric would need a second formula that can go out of step.
+
+## 29. The agent can look at older versions of gold
+**Status:** decided on 30 December 2026, not built yet. The mentor asked for it.
+
+**Decision:** normal questions still go to `serving` (decision 25). Only when someone asks for the data as it was at an earlier moment does
+the agent read gold at that version. It can also list the versions that exist.
+
+**Example:** "What was December's revenue, as we saw it on 28 December at 15:30?" Gold then held only 30 November to 2 December. Today it
+holds all of December: $167,324.05. The old number wasn't wrong, the data was incomplete, so the answer must name the days that were loaded.
+
+| Question | Decision | Why |
+|---|---|---|
+| Which layers? | Only gold | Silver isn't made for questions, and the guide forbids AI on bronze |
+| Which formula? | Today's, from Ossie | A difference then comes from the data, not from the definition |
+| Which moment? | A date and time. The last version before it is used | Nobody knows version numbers |
+| A version that `publish` never compared with BigQuery? | Answer, with the label "not checked against BigQuery" | Most versions were never checked, because `publish` compares only the newest |
+
+**Every answer about the past shows** the version, its time, the days it held, the label if it wasn't checked, and today's number next to it.
+
+**What has to be added:**
+- `publish` records each version it has checked. Today it stores only the last one.
+- Two read-only logins: one for gold's catalog in PostgreSQL, one for the gold bucket. Neither can reach bronze or silver.
+
+**Limits:** versions older than 14 days are gone (decision 23). A column that an old version doesn't have can't be asked for there, and the
+agent says so.
+
+**Tested:** the agent's own SQL ran unchanged on six old versions of gold, in 0.2 to 0.3 seconds each.
+
+**Not to be confused with** a question about an earlier period. "Revenue in December" is a filter on the date and needs no old version.
+
 # Differences from the project guide
 Bronze loading all 15 columns is explained in decision 2.
 
@@ -333,7 +389,7 @@ Bronze loading all 15 columns is explained in decision 2.
 | `transform` runs when bronze changes | It also runs every hour | SQL changes and failed days are picked up without anyone starting a run |
 | Silver removes duplicates | A duplicate key fails that day | A duplicate means that something went wrong, so we want to see it |
 | Code in `ingestion/` | Code in `airflow/dags/lakehouse/` | Airflow can import it directly, and bronze and silver share the same connections |
-| The agent queries gold | It reads `serving`, the checked copy of gold | Decision 25 |
+| The agent queries gold | It reads `serving`, the checked copy of gold, and gold itself only for older versions | Decisions 25 and 29 |
 | An open-source model through Groq or Ollama, and a React page | Claude, and one HTML page | Decision 27 |
 
 `parent_sku` and `parent_match` are extra columns that the guide doesn't mention (decision 15).
