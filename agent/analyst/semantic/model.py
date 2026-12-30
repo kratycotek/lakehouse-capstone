@@ -81,6 +81,10 @@ class Metric(BaseModel):
         return sqlglot.parse_one(self.expression.sql, dialect="postgres")
 
     @property
+    def tables(self) -> set[str]:
+        return {column.table for column in self.formula.find_all(exp.Column)}
+
+    @property
     def is_ratio(self) -> bool:
         return self.formula.find(exp.Div) is not None
 

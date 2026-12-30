@@ -35,6 +35,9 @@ extend-select = ["I", "TID252"]
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"
 
+[tool.basedpyright]
+include = ["."] # without this, it takes the settings of the project above
+
 [tool.pytest.ini_options]
 addopts = "-m 'not live'"
 markers = ["live: asks Claude, which costs money"]

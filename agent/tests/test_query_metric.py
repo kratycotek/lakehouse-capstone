@@ -20,8 +20,9 @@ def ask(catalog: Catalog, warehouse: Warehouse, **request: object) -> Result:
     return asyncio.run(query_metric(form, catalog, warehouse))
 
 
-def test_every_metric_and_the_last_day_counts(catalog: Catalog, warehouse: Warehouse):
-    result = ask(catalog, warehouse, metrics=list(catalog.model.metrics))
+def test_the_last_day_counts(catalog: Catalog, warehouse: Warehouse):
+    metrics = ["sessions", "users", "orders", "revenue", "conversion_rate", "average_order_value"]
+    result = ask(catalog, warehouse, metrics=metrics)
     assert result.rows == [
         {
             "sessions": 2,
@@ -33,6 +34,16 @@ def test_every_metric_and_the_last_day_counts(catalog: Catalog, warehouse: Wareh
         }
     ]
     assert result.warnings == ["This result: the average or rate rests on only 2 orders"]
+
+
+def test_every_metric_in_the_ossie_file_works(catalog: Catalog, warehouse: Warehouse):
+    for name in catalog.model.metrics:
+        assert len(ask(catalog, warehouse, metrics=[name]).rows) == 1, name
+
+
+def test_visits_and_products_are_not_mixed(catalog: Catalog, warehouse: Warehouse):
+    with pytest.raises(BadRequest, match="different tables"):
+        _ = ask(catalog, warehouse, metrics=["sessions", "units_sold"])
 
 
 def test_a_changed_formula_changes_the_answer(catalog: Catalog, warehouse: Warehouse):

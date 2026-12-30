@@ -56,6 +56,18 @@ datasets:
         datatype: Decimal
         description: "Google's total for the visit, the official revenue." # Decision 10
         extended_metadata: {hidden: true}
+      - name: has_product_view
+        expression: {sql: has_product_view}
+        datatype: Boolean
+        description: "The visit opened a product page."
+      - name: has_add_to_cart
+        expression: {sql: has_add_to_cart}
+        datatype: Boolean
+        description: "The visit added a product to the cart."
+      - name: has_checkout
+        expression: {sql: has_checkout}
+        datatype: Boolean
+        description: "The visit reached the checkout."
       - name: has_purchase
         expression: {sql: has_purchase}
         datatype: Boolean
@@ -186,6 +198,88 @@ datasets:
         expression: {sql: city}
         datatype: String
 
+  - name: agg_product_daily
+    source: ga.agg_product_daily
+    primary_key: [session_date, product_sku, channel_key, device_key, geography_key]
+    description: Views, carts and sales per day, product, channel, device and place.
+    ai_context: {synonyms: [product sales]}
+    fields:
+      - name: session_date
+        expression: {sql: session_date}
+        datatype: Date
+        description: "Day of the visit in the shop's time zone (Pacific)."
+        extended_metadata: {hidden: true}
+      - name: product_sku
+        expression: {sql: product_sku}
+        datatype: String
+        extended_metadata: {hidden: true}
+      - name: channel_key
+        expression: {sql: channel_key}
+        datatype: Integer
+        extended_metadata: {hidden: true}
+      - name: device_key
+        expression: {sql: device_key}
+        datatype: Integer
+        extended_metadata: {hidden: true}
+      - name: geography_key
+        expression: {sql: geography_key}
+        datatype: Integer
+        extended_metadata: {hidden: true}
+      - name: product_views
+        expression: {sql: product_views}
+        datatype: Integer
+        description: "Times the product page was opened."
+        extended_metadata: {hidden: true}
+      - name: add_to_carts
+        expression: {sql: add_to_carts}
+        datatype: Integer
+        description: "Times it was added to a cart."
+        extended_metadata: {hidden: true}
+      - name: purchase_lines
+        expression: {sql: purchase_lines}
+        datatype: Integer
+        description: "Order lines. One order can have several."
+        extended_metadata: {hidden: true}
+      - name: units_sold
+        expression: {sql: units_sold}
+        datatype: Integer
+        description: "Items bought."
+        extended_metadata: {hidden: true}
+      - name: product_revenue_usd
+        expression: {sql: product_revenue_usd}
+        datatype: Decimal
+        description: "Google's product revenue."
+        extended_metadata: {hidden: true}
+
+  - name: dim_product
+    source: ga.dim_product
+    primary_key: [product_sku]
+    description: One row per SKU. Links to product metrics only, not to visits.
+    ai_context: {synonyms: [product, item]}
+    fields:
+      - name: product_sku
+        expression: {sql: product_sku}
+        datatype: String
+        description: "Size or color that was bought."
+      - name: product_name
+        expression: {sql: product_name}
+        datatype: String
+      - name: product_category
+        expression: {sql: product_category}
+        datatype: String
+        description: "Category at checkout."
+      - name: product_brand
+        expression: {sql: product_brand}
+        datatype: String
+      - name: parent_sku
+        expression: {sql: parent_sku}
+        datatype: String
+        description: "SKU of the product page. Compare views with sales by this."
+      - name: product_page
+        expression: {sql: product_page}
+        datatype: String
+        description: "Name of the product page, the same for all its sizes and colors."
+
 relationships:
   - name: sessions_to_date
     from: fct_sessions
@@ -207,6 +301,31 @@ relationships:
     to: dim_geography
     from_columns: [geography_key]
     to_columns: [geography_key]
+  - name: products_to_date
+    from: agg_product_daily
+    to: dim_date
+    from_columns: [session_date]
+    to_columns: [date_day]
+  - name: products_to_channel
+    from: agg_product_daily
+    to: dim_channel
+    from_columns: [channel_key]
+    to_columns: [channel_key]
+  - name: products_to_device
+    from: agg_product_daily
+    to: dim_device
+    from_columns: [device_key]
+    to_columns: [device_key]
+  - name: products_to_geography
+    from: agg_product_daily
+    to: dim_geography
+    from_columns: [geography_key]
+    to_columns: [geography_key]
+  - name: products_to_product
+    from: agg_product_daily
+    to: dim_product
+    from_columns: [product_sku]
+    to_columns: [product_sku]
 
 metrics:
   - name: sessions
@@ -259,3 +378,164 @@ metrics:
       nonportable_dialects:
         - dialect: DAX
           expression: DIVIDE(SUM(fct_sessions[revenue_usd]), SUM(fct_sessions[transactions]))
+
+  - name: bounce_rate
+    description: Share of visits that Google counted as a bounce.
+    ai_context: {synonyms: [bounces]}
+    extended_metadata: {group_labels: [Traffic]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '0.0%'}}]
+    expression:
+      sql: SUM(CASE WHEN fct_sessions.is_bounce THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(fct_sessions.visits), 0)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[is_bounce] = TRUE())), SUM(fct_sessions[visits]))
+
+  # The funnel counts every step a visit reached, even if it skipped an earlier one. Decision 19.
+  - name: product_view_visits
+    description: Visits that opened a product page.
+    ai_context: {synonyms: [viewed a product]}
+    extended_metadata: {group_labels: [Funnel]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0'}}]
+    expression:
+      sql: SUM(CASE WHEN fct_sessions.has_product_view THEN fct_sessions.visits ELSE 0 END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_product_view] = TRUE()))
+
+  - name: cart_visits
+    description: Visits that added a product to the cart.
+    ai_context: {synonyms: [added to cart]}
+    extended_metadata: {group_labels: [Funnel]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0'}}]
+    expression:
+      sql: SUM(CASE WHEN fct_sessions.has_add_to_cart THEN fct_sessions.visits ELSE 0 END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE()))
+
+  - name: checkout_visits
+    description: Visits that reached the checkout.
+    ai_context: {synonyms: [started checkout]}
+    extended_metadata: {group_labels: [Funnel]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0'}}]
+    expression:
+      sql: SUM(CASE WHEN fct_sessions.has_checkout THEN fct_sessions.visits ELSE 0 END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_checkout] = TRUE()))
+
+  - name: purchase_visits
+    description: Visits with at least one order.
+    ai_context: {synonyms: [buying visits]}
+    extended_metadata: {group_labels: [Funnel]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0'}}]
+    expression:
+      sql: SUM(CASE WHEN fct_sessions.has_purchase THEN fct_sessions.visits ELSE 0 END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_purchase] = TRUE()))
+
+  - name: view_to_cart_rate
+    description: Visits with an add to cart, per visit that opened a product page. Can be above 100% in small groups, because visits can skip a step.
+    ai_context: {synonyms: [add to cart rate]}
+    extended_metadata: {group_labels: [Funnel]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '0.0%'}}]
+    expression:
+      sql: SUM(CASE WHEN fct_sessions.has_add_to_cart THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(CASE WHEN fct_sessions.has_product_view THEN fct_sessions.visits ELSE 0 END), 0)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_product_view] = TRUE())))
+
+  - name: cart_to_checkout_rate
+    description: Visits that reached the checkout, per visit with an add to cart. Can be above 100% in small groups.
+    ai_context: {synonyms: [checkout rate]}
+    extended_metadata: {group_labels: [Funnel]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '0.0%'}}]
+    expression:
+      sql: SUM(CASE WHEN fct_sessions.has_checkout THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(CASE WHEN fct_sessions.has_add_to_cart THEN fct_sessions.visits ELSE 0 END), 0)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_checkout] = TRUE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE())))
+
+  - name: checkout_to_purchase_rate
+    description: Visits with an order, per visit that reached the checkout. Can be above 100% in small groups.
+    ai_context: {synonyms: [checkout completion]}
+    extended_metadata: {group_labels: [Funnel]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '0.0%'}}]
+    expression:
+      sql: SUM(CASE WHEN fct_sessions.has_purchase THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(CASE WHEN fct_sessions.has_checkout THEN fct_sessions.visits ELSE 0 END), 0)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_purchase] = TRUE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_checkout] = TRUE())))
+
+  - name: cart_abandonment_rate
+    description: Share of visits with an add to cart that ended without an order.
+    ai_context: {synonyms: [abandonment]}
+    extended_metadata: {group_labels: [Funnel]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '0.0%'}}]
+    expression:
+      sql: SUM(CASE WHEN fct_sessions.has_add_to_cart AND NOT fct_sessions.has_purchase THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(CASE WHEN fct_sessions.has_add_to_cart THEN fct_sessions.visits ELSE 0 END), 0)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE()), KEEPFILTERS(fct_sessions[has_purchase] = FALSE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE())))
+
+  - name: product_views
+    description: Times a product page was opened. One visit can open several.
+    ai_context: {synonyms: [product page views]}
+    extended_metadata: {group_labels: [Products]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0'}}]
+    expression: {sql: SUM(agg_product_daily.product_views)}
+
+  - name: units_sold
+    description: Number of items bought.
+    ai_context: {synonyms: [quantity, items sold]}
+    extended_metadata: {group_labels: [Products]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0'}}]
+    expression: {sql: SUM(agg_product_daily.units_sold)}
+
+  - name: product_revenue
+    description: Google's revenue per product in US dollars. Adds up to slightly more than revenue. Use it only to compare products.
+    ai_context: {synonyms: [product sales]}
+    extended_metadata: {group_labels: [Products]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '\$#,0.00'}}]
+    expression: {sql: SUM(agg_product_daily.product_revenue_usd)}
+
+  - name: order_lines
+    description: Products in orders. An order with three different products has three lines.
+    ai_context: {synonyms: [products ordered]}
+    extended_metadata: {group_labels: [Products]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0'}}]
+    expression: {sql: SUM(agg_product_daily.purchase_lines)}
+
+  - name: order_lines_per_100_views
+    description: Order lines per 100 product page views. Not a conversion rate, because many products are bought without a recorded page view. Compare by dim_product.parent_sku or product_page, never by product_sku.
+    ai_context: {synonyms: [sales per view]}
+    extended_metadata: {group_labels: [Products]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0.0'}}]
+    expression:
+      sql: 100.0 * SUM(agg_product_daily.purchase_lines) / NULLIF(SUM(agg_product_daily.product_views), 0)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: DIVIDE(100 * SUM(agg_product_daily[purchase_lines]), SUM(agg_product_daily[product_views]))
+
+  - name: lost_cart_visits
+    description: Visits with an add to cart that ended without an order.
+    ai_context: {synonyms: [abandoned carts]}
+    extended_metadata: {group_labels: [Funnel]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0'}}]
+    expression:
+      sql: SUM(CASE WHEN fct_sessions.has_add_to_cart AND NOT fct_sessions.has_purchase THEN fct_sessions.visits ELSE 0 END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE()), KEEPFILTERS(fct_sessions[has_purchase] = FALSE()))
+
+  - name: purchase_visits_without_cart
+    description: Visits with an order but no recorded add to cart. They are in the funnel's last step, but not in cart abandonment.
+    ai_context: {synonyms: [purchases without cart]}
+    extended_metadata: {group_labels: [Funnel]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0'}}]
+    expression:
+      sql: SUM(CASE WHEN fct_sessions.has_purchase AND NOT fct_sessions.has_add_to_cart THEN fct_sessions.visits ELSE 0 END)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_purchase] = TRUE()), KEEPFILTERS(fct_sessions[has_add_to_cart] = FALSE()))
