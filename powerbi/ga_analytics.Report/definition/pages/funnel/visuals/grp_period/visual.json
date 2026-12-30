@@ -1,0 +1,17 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "grp_period",
+  "position": {
+    "x": 322,
+    "y": 0,
+    "z": 1200,
+    "height": 46,
+    "width": 310,
+    "tabOrder": 1200
+  },
+  "visualGroup": {
+    "displayName": "Filter - Period",
+    "groupMode": "ScaleMode"
+  },
+  "parentGroupName": "grp_filters"
+}

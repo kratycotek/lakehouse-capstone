@@ -1,0 +1,16 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "grp_carts",
+  "position": {
+    "x": 1277.3,
+    "y": 196,
+    "z": 2600,
+    "height": 834,
+    "width": 602.7,
+    "tabOrder": 2600
+  },
+  "visualGroup": {
+    "displayName": "Lost carts",
+    "groupMode": "ScaleMode"
+  }
+}

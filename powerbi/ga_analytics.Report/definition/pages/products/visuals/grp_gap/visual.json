@@ -1,0 +1,17 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "grp_gap",
+  "position": {
+    "x": 618.7,
+    "y": 362,
+    "z": 3300,
+    "height": 312,
+    "width": 1221.3,
+    "tabOrder": 3300
+  },
+  "visualGroup": {
+    "displayName": "Viewed, not bought",
+    "groupMode": "ScaleMode"
+  },
+  "parentGroupName": "grp_sales"
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "grp_device",
+  "position": {
+    "x": 997,
+    "y": 0,
+    "z": 1700,
+    "height": 46,
+    "width": 333,
+    "tabOrder": 1700
+  },
+  "visualGroup": {
+    "displayName": "Filter - Device",
+    "groupMode": "ScaleMode"
+  },
+  "parentGroupName": "grp_filters"
+}

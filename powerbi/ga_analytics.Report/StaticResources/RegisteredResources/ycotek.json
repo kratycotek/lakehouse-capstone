@@ -1,0 +1,84 @@
+{
+  "name": "Ycotek QTD",
+  "dataColors": [
+    "#1B6A7D",
+    "#4E9BAA",
+    "#F5A623",
+    "#5E6A71",
+    "#0E5A73",
+    "#F5A11A",
+    "#003B4A",
+    "#2E7D32",
+    "#C62828",
+    "#17607D"
+  ],
+  "foreground": "#003B4A",
+  "background": "#FFFFFF",
+  "tableAccent": "#003B4A",
+  "good": "#2E7D32",
+  "bad": "#C62828",
+  "neutral": "#5E6A71",
+  "textClasses": {
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 11,
+      "color": "#333333"
+    },
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 14,
+      "color": "#0E5A73"
+    },
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 32,
+      "color": "#0E5A73"
+    },
+    "header": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 11,
+      "color": "#FFFFFF"
+    }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "title": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#0E5A73"
+              }
+            },
+            "fontSize": 14,
+            "bold": true
+          }
+        ],
+        "border": [
+          {
+            "show": false
+          }
+        ],
+        "dropShadow": [
+          {
+            "show": false
+          }
+        ]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [
+          {
+            "color": {
+              "solid": {
+                "color": "#F4F5F6"
+              }
+            },
+            "transparency": 0
+          }
+        ]
+      }
+    }
+  }
+}

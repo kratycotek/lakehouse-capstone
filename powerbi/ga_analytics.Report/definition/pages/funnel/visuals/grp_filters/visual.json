@@ -1,0 +1,16 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "grp_filters",
+  "position": {
+    "x": 40,
+    "y": 134,
+    "z": 1000,
+    "height": 46,
+    "width": 1840,
+    "tabOrder": 1000
+  },
+  "visualGroup": {
+    "displayName": "Filters",
+    "groupMode": "ScaleMode"
+  }
+}

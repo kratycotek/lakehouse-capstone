@@ -1,0 +1,17 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "grp_category",
+  "position": {
+    "x": 1392.0,
+    "y": 0,
+    "z": 2800,
+    "height": 144,
+    "width": 448.0,
+    "tabOrder": 2800
+  },
+  "visualGroup": {
+    "displayName": "Filter - Category",
+    "groupMode": "ScaleMode"
+  },
+  "parentGroupName": "grp_numbers"
+}

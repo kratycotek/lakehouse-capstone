@@ -1,0 +1,17 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "grp_compare",
+  "position": {
+    "x": 0,
+    "y": 0,
+    "z": 1000,
+    "height": 46,
+    "width": 306,
+    "tabOrder": 1000
+  },
+  "visualGroup": {
+    "displayName": "Filter - Comparing by",
+    "groupMode": "ScaleMode"
+  },
+  "parentGroupName": "grp_filters"
+}
