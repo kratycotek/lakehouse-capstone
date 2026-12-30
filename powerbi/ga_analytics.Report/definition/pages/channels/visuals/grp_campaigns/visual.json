@@ -1,0 +1,17 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "grp_campaigns",
+  "position": {
+    "x": 0.0,
+    "y": 0,
+    "z": 2600,
+    "height": 400,
+    "width": 1221.3,
+    "tabOrder": 2600
+  },
+  "visualGroup": {
+    "displayName": "Campaigns",
+    "groupMode": "ScaleMode"
+  },
+  "parentGroupName": "grp_details"
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "grp_sources",
+  "position": {
+    "x": 1237.3,
+    "y": 0,
+    "z": 2700,
+    "height": 400,
+    "width": 602.7,
+    "tabOrder": 2700
+  },
+  "visualGroup": {
+    "displayName": "Sources",
+    "groupMode": "ScaleMode"
+  },
+  "parentGroupName": "grp_details"
+}

@@ -3,8 +3,6 @@
 import datetime as dt
 from typing import NamedTuple
 
-from sqlglot import exp
-
 from analyst.semantic.model import Metric, Relationship, SemanticModel
 from analyst.semantic.request import BadRequest, Filter, MetricRequest, Period, Value
 
@@ -151,7 +149,7 @@ def _on(link: Relationship) -> str:
 
 def _only_fact(metrics: list[Metric]) -> str:
     """The one table all these metrics are calculated from."""
-    facts = {column.table for metric in metrics for column in metric.formula.find_all(exp.Column)}
+    facts = {table for metric in metrics for table in metric.tables}
     if len(facts) != 1:
         raise BadRequest(f"These metrics come from different tables {sorted(facts)}: ask for them one by one")
     return facts.pop()

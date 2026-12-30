@@ -1,0 +1,49 @@
+/// Where the visit came from.
+table dim_channel
+	lineageTag: 9b25faa8-82a4-5fc0-9346-2fdf484cd816
+
+	column channel_key
+		sourceColumn: channel_key
+		dataType: int64
+		isHidden
+		isKey
+		lineageTag: 69844145-0b3a-5350-a93d-d10b5ff9182b
+
+	/// Google's channel, such as Organic Search. Use this for reports.
+	column channel
+		sourceColumn: channel
+		dataType: string
+		lineageTag: 88683a07-8177-529e-a07f-e53f3e209259
+
+	/// On 94 of 120 days, Google search visits are recorded as (direct) here.
+	column source
+		sourceColumn: source
+		dataType: string
+		lineageTag: 917be7d2-5a77-533b-bb15-c4db7ae41705
+
+	column medium
+		sourceColumn: medium
+		dataType: string
+		lineageTag: 5715ff18-c0c5-50f0-88b4-a170ec4bcfe2
+
+	column campaign
+		sourceColumn: campaign
+		dataType: string
+		lineageTag: afa0cbb1-cabd-5197-9f17-657aac6494e9
+
+	/// Paid Search, Display and Other Advertising.
+	column is_paid
+		sourceColumn: is_paid
+		dataType: boolean
+		lineageTag: c08a8124-8530-5cbc-b792-2eab82447ae4
+
+	partition dim_channel = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Server, Database, [CreateNavigationProperties = false]),
+				    Data = Source{[Schema="serving", Item="dim_channel"]}[Data]
+				in
+				    Data
+
+	annotation OssieAIContext = {"synonyms": ["traffic source", "acquisition"]}

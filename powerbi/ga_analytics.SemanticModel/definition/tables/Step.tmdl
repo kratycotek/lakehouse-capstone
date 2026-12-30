@@ -1,0 +1,21 @@
+table Step
+	lineageTag: eb3ac874-2c4f-5adf-ab0d-6e1e7baeb62b
+
+	column Step
+		dataType: string
+		sourceColumn: [Value1]
+		summarizeBy: none
+		sortByColumn: 'Step Order'
+		lineageTag: 0d58cfa2-b71f-5d77-aa26-3f88ea863540
+
+	column 'Step Order'
+		dataType: int64
+		sourceColumn: [Value2]
+		summarizeBy: none
+		isHidden
+		lineageTag: f887dff5-107d-50a3-a37a-0c69817fdbc0
+
+	partition Step = calculated
+		mode: import
+		source =
+				{("All visits", 0), ("Product view", 1), ("Add to cart", 2), ("Checkout", 3), ("Purchase", 4)}

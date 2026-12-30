@@ -1,0 +1,21 @@
+table Show
+	lineageTag: 6e78935f-e22d-5db4-9b90-96718fcac92c
+
+	column Show
+		dataType: string
+		sourceColumn: [Value1]
+		summarizeBy: none
+		sortByColumn: 'Show Order'
+		lineageTag: d6934d96-50d3-5c71-b497-216976783875
+
+	column 'Show Order'
+		dataType: int64
+		sourceColumn: [Value2]
+		summarizeBy: none
+		isHidden
+		lineageTag: 524d8851-a2b2-5b7f-b581-e5b8d5a8a7ea
+
+	partition Show = calculated
+		mode: import
+		source =
+				{("Revenue", 0), ("Visits", 1), ("Orders", 2), ("Conversion", 3), ("Bounce rate", 4)}

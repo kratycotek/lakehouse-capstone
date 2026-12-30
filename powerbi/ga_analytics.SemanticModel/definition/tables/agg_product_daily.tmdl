@@ -1,0 +1,81 @@
+/// Views, carts and sales per day, product, channel, device and place.
+table agg_product_daily
+	lineageTag: a6909333-4cbe-5208-96c8-255fdb8f858f
+
+	/// Day of the visit in the shop's time zone (Pacific).
+	column session_date
+		sourceColumn: session_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		isHidden
+		lineageTag: 3ec0e21d-2b66-5574-af69-7a4fa5401f9d
+
+	column product_sku
+		sourceColumn: product_sku
+		dataType: string
+		isHidden
+		lineageTag: b7c3c83b-4224-5a03-8689-14f0d72f887f
+
+	column channel_key
+		sourceColumn: channel_key
+		dataType: int64
+		isHidden
+		lineageTag: 96dfa433-4654-5afe-975a-16e75d45fc01
+
+	column device_key
+		sourceColumn: device_key
+		dataType: int64
+		isHidden
+		lineageTag: 32b36186-6fdd-5bd0-ae2b-104939efc274
+
+	column geography_key
+		sourceColumn: geography_key
+		dataType: int64
+		isHidden
+		lineageTag: 21907138-e5ed-5ea4-bfc4-0ca383a30e12
+
+	/// Times the product page was opened.
+	column product_views
+		sourceColumn: product_views
+		dataType: int64
+		isHidden
+		lineageTag: b7f240ee-1992-50ca-9997-e9b0ed1b5fad
+
+	/// Times it was added to a cart.
+	column add_to_carts
+		sourceColumn: add_to_carts
+		dataType: int64
+		isHidden
+		lineageTag: c87ba97a-d46a-5891-a60c-793ced0ad9c7
+
+	/// Order lines. One order can have several.
+	column purchase_lines
+		sourceColumn: purchase_lines
+		dataType: int64
+		isHidden
+		lineageTag: 5d5a6a87-18ea-5fab-aa33-859022d1284d
+
+	/// Items bought.
+	column units_sold
+		sourceColumn: units_sold
+		dataType: int64
+		isHidden
+		lineageTag: cb7dfe14-15a7-5ab3-acda-1bee3031dd08
+
+	/// Google's product revenue.
+	column product_revenue_usd
+		sourceColumn: product_revenue_usd
+		dataType: decimal
+		isHidden
+		lineageTag: 9f22280f-e489-5cff-a65a-eb9f10eb258c
+
+	partition agg_product_daily = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Server, Database, [CreateNavigationProperties = false]),
+				    Data = Source{[Schema="serving", Item="agg_product_daily"]}[Data]
+				in
+				    Data
+
+	annotation OssieAIContext = {"synonyms": ["product sales"]}

@@ -1,0 +1,5 @@
+expression Server = "localhost:5432" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 8e0e465f-42ad-5e6b-adda-819974355a7c
+
+expression Database = "serving" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: f097b54f-3f55-51c5-b61f-602cb7a0bbb2

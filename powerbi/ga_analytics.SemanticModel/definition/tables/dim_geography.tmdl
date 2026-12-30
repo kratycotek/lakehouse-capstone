@@ -1,0 +1,46 @@
+/// Where the visitor was.
+table dim_geography
+	lineageTag: 8a72876c-0b65-50c9-a33d-c16645a15bf3
+
+	column geography_key
+		sourceColumn: geography_key
+		dataType: int64
+		isHidden
+		isKey
+		lineageTag: ab63962f-57c5-5f47-a5de-a2fea8b97ec4
+
+	column continent
+		sourceColumn: continent
+		dataType: string
+		lineageTag: 54184342-87e3-544f-98b1-0ceb6fd97152
+
+	column subcontinent
+		sourceColumn: subcontinent
+		dataType: string
+		lineageTag: 9d554ba6-f263-59fe-999f-ca256003435e
+
+	column country
+		sourceColumn: country
+		dataType: string
+		lineageTag: 7b86e290-5905-5b83-b770-e2be2b624e4e
+
+	column region
+		sourceColumn: region
+		dataType: string
+		lineageTag: c92bb4df-7a7f-5aea-953c-13286d5aa30d
+
+	column city
+		sourceColumn: city
+		dataType: string
+		lineageTag: 1e43c004-8734-5198-b76a-f264ccf581c5
+
+	partition dim_geography = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Server, Database, [CreateNavigationProperties = false]),
+				    Data = Source{[Schema="serving", Item="dim_geography"]}[Data]
+				in
+				    Data
+
+	annotation OssieAIContext = {"synonyms": ["location"]}

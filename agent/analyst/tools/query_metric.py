@@ -52,9 +52,13 @@ ONLY_LOADED = "Part of the period has no data; this covers only the days that do
 
 
 def _with_orders(metrics: list[str], model: SemanticModel) -> list[str]:
-    """Add the number of orders to an average or rate, to see how much it rests on."""
-    wanted = any(name in model.metrics and model.metrics[name].is_ratio for name in metrics)
-    return [*metrics, ORDERS] if wanted and ORDERS in model.metrics and ORDERS not in metrics else metrics
+    """Add the number of orders to an average or rate of visits, to see how much it rests on."""
+    orders = model.metrics.get(ORDERS)
+    if orders is None or ORDERS in metrics:
+        return metrics
+    known = [model.metrics[name] for name in metrics if name in model.metrics]
+    wanted = any(metric.is_ratio and metric.tables == orders.tables for metric in known)
+    return [*metrics, ORDERS] if wanted else metrics
 
 
 def few_orders(rows: list[Row]) -> list[str]:

@@ -1,0 +1,37 @@
+/// Device and browser of the visit.
+table dim_device
+	lineageTag: 7d761eb5-41e6-5f70-9177-f8eaaa7057d0
+
+	column device_key
+		sourceColumn: device_key
+		dataType: int64
+		isHidden
+		isKey
+		lineageTag: 9942390b-8e4b-5828-ae21-344dce76d69a
+
+	/// desktop, mobile or tablet.
+	column device_category
+		sourceColumn: device_category
+		dataType: string
+		lineageTag: 69bde60b-41f6-5182-af95-bfcc60bf4291
+
+	column browser
+		sourceColumn: browser
+		dataType: string
+		lineageTag: 46b2552d-8cf4-5f4a-8381-eda0d3bf54ad
+
+	column operating_system
+		sourceColumn: operating_system
+		dataType: string
+		lineageTag: 71403d7e-b4aa-59d1-8a6d-af58207c146c
+
+	partition dim_device = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Server, Database, [CreateNavigationProperties = false]),
+				    Data = Source{[Schema="serving", Item="dim_device"]}[Data]
+				in
+				    Data
+
+	annotation OssieAIContext = {"synonyms": ["device"]}

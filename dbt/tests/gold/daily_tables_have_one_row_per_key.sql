@@ -15,5 +15,5 @@ union all
 
 select 'agg_product_daily', session_date, count(*)
 from {{ ref('agg_product_daily') }}
-group by session_date, product_sku
+group by session_date, product_sku, channel_key, device_key, geography_key
 having count(*) > 1

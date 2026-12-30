@@ -1,0 +1,78 @@
+table Period
+	lineageTag: 9b4fd041-99a2-5caf-a03f-f28dc3a7871e
+
+	column Compare
+		dataType: string
+		sourceColumn: [Compare]
+		summarizeBy: none
+		lineageTag: 8cd58fea-975a-56e4-a97f-8d163334267c
+
+	column Period
+		dataType: string
+		sourceColumn: [Period]
+		summarizeBy: none
+		sortByColumn: 'Period Order'
+		lineageTag: 260e153a-2c8c-5d0a-9334-6d3110459f80
+
+	column Listed
+		dataType: boolean
+		sourceColumn: [Listed]
+		summarizeBy: none
+		isHidden
+		lineageTag: 666d5b52-fdab-5340-bd5b-62199937dab9
+
+	column Span
+		dataType: string
+		sourceColumn: [Span]
+		summarizeBy: none
+		isHidden
+		lineageTag: 1df64153-7bfe-599d-81d4-d83fe715b71d
+
+	column Start
+		dataType: dateTime
+		sourceColumn: [Start]
+		summarizeBy: none
+		isHidden
+		lineageTag: b38f55aa-0e5f-5826-bb95-dfd10f6d7067
+
+	column Day
+		dataType: dateTime
+		sourceColumn: [Day]
+		summarizeBy: none
+		isHidden
+		lineageTag: a6e2b9f5-94dd-5bea-ac72-a547a0df88b9
+
+	column 'Period Order'
+		dataType: int64
+		sourceColumn: [Period Order]
+		summarizeBy: none
+		isHidden
+		lineageTag: 8607f763-908a-5cbc-9f36-0b254a233c33
+
+	partition Period = calculated
+		mode: import
+		source =
+				VAR loaded_from = MIN(fct_sessions[session_date])
+				VAR loaded_to = MAX(fct_sessions[session_date])
+				VAR loaded = SELECTCOLUMNS(
+				    FILTER(ALL(dim_date[date_day]), dim_date[date_day] >= loaded_from && dim_date[date_day] <= loaded_to),
+				    "@day", dim_date[date_day], "@week", dim_date[date_day] - WEEKDAY(dim_date[date_day], 3))
+				VAR months = FILTER(loaded, EOMONTH([@day], -1) + 1 >= loaded_from && EOMONTH([@day], 0) <= loaded_to)
+				VAR weeks = FILTER(loaded, [@week] >= loaded_from && [@week] + 6 <= loaded_to)
+				VAR last_weeks = FILTER(weeks, [@week] + 13 > EOMONTH([@week] + 6, 0))
+				VAR months_of_weeks = FILTER(
+				    CROSSJOIN(DISTINCT(SELECTCOLUMNS(weeks, "@week", [@week])), SELECTCOLUMNS(months, "@day", [@day])),
+				    EOMONTH([@day], -1) + 1 = EOMONTH([@week], -1) + 1)
+				RETURN UNION(
+				    SELECTCOLUMNS(loaded, "Compare", "Month", "Period", "All loaded days", "Listed", TRUE(),
+				        "Span", "All", "Start", loaded_from, "Day", [@day], "Period Order", 0),
+				    SELECTCOLUMNS(loaded, "Compare", "Week", "Period", "All loaded days", "Listed", TRUE(),
+				        "Span", "All", "Start", loaded_from, "Day", [@day], "Period Order", 0),
+				    SELECTCOLUMNS(months, "Compare", "Month", "Period", FORMAT([@day], "mmmm yyyy"), "Listed", TRUE(),
+				        "Span", "Month", "Start", EOMONTH([@day], -1) + 1, "Day", [@day], "Period Order", INT(EOMONTH([@day], -1) + 1)),
+				    SELECTCOLUMNS(weeks, "Compare", "Week", "Period", "Week of " & FORMAT([@week], "d mmm yyyy"), "Listed", TRUE(),
+				        "Span", "Week", "Start", [@week], "Day", [@day], "Period Order", 100000 + INT([@week])),
+				    SELECTCOLUMNS(last_weeks, "Compare", "Week", "Period", FORMAT([@week] + 6, "mmmm yyyy"), "Listed", FALSE(),
+				        "Span", "Week", "Start", [@week], "Day", [@day], "Period Order", INT(EOMONTH([@week] + 6, -1) + 1)),
+				    SELECTCOLUMNS(months_of_weeks, "Compare", "Month", "Period", "Week of " & FORMAT([@week], "d mmm yyyy"), "Listed", FALSE(),
+				        "Span", "Month", "Start", EOMONTH([@week], -1) + 1, "Day", [@day], "Period Order", 100000 + INT([@week])))

@@ -18,12 +18,15 @@ dependencies = [
 [dependency-groups]
 dev = [
     "apache-airflow==3.4.1",
+    "basedpyright>=1.31",
     "pytest>=8.3",
     "ruff>=0.9",
 ]
 # Only for semantic/build_powerbi.py. One fixed commit, because the converter has no release yet.
 powerbi = [
     "apache-ossie-microsoft @ git+https://github.com/apache/ossie-converters@b55262395f66eeec87d770afc3fc5e2d44fd0e5d#subdirectory=microsoft",
+    "pydantic>=2.14.4",
+    "types-pyyaml>=6.0.12.20261229",
 ]
 
 [tool.uv]
@@ -40,5 +43,10 @@ module-root = "airflow/dags" # the library is airflow/dags/lakehouse
 line-length = 110
 src = ["airflow/dags"]
 
+[tool.basedpyright]
+include = ["semantic"] # the older code in airflow/ and tests/ has no types yet
+extraPaths = ["semantic"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["semantic"]

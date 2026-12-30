@@ -1,0 +1,17 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "grp_tabs",
+  "position": {
+    "x": 1122.7,
+    "y": 16,
+    "z": 500,
+    "height": 38,
+    "width": 757.7,
+    "tabOrder": 500
+  },
+  "visualGroup": {
+    "displayName": "Page tabs",
+    "groupMode": "ScaleMode"
+  },
+  "parentGroupName": "grp_header"
+}

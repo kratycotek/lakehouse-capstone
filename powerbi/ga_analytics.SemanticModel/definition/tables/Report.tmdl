@@ -1,0 +1,676 @@
+table Report
+	lineageTag: f4c066a0-ef26-5019-a480-b7594b56c4fe
+
+	column Report
+		dataType: string
+		sourceColumn: [Report]
+		summarizeBy: none
+		isHidden
+		lineageTag: eb6b5178-19cb-5abd-a8e0-298fd8376d73
+
+	measure 'period on the page' =
+				SWITCH([kind], "Month", FORMAT(SELECTEDVALUE(Period[Start]), "mmmm yyyy"), "Week", "Week of " & FORMAT(SELECTEDVALUE(Period[Start]), "d mmm yyyy"),
+				"All loaded days")
+		displayFolder: Period
+		lineageTag: 5ee94f71-f60d-541a-92d1-677724db706f
+
+	measure 'compared with' = IF([can compare], "Compared with " & [name before], "Nothing earlier to compare")
+		displayFolder: Period
+		lineageTag: b578db63-0a12-5ae4-9a42-ca5c4f66b379
+
+	measure kind = IF(HASONEVALUE(Period[Period]), SELECTEDVALUE(Period[Span], "All"), "All")
+		displayFolder: Period
+		lineageTag: 11fea0fb-aea4-5f5e-a52f-17825e7ca0fe
+
+	measure 'start before' = SWITCH([kind], "Month", EDATE(SELECTEDVALUE(Period[Start]), -1), "Week", SELECTEDVALUE(Period[Start]) - 7)
+		formatString: d mmmm yyyy
+		displayFolder: Period
+		lineageTag: 3c0da127-d8f5-5f8a-9e10-9c6a6d22b77a
+
+	measure 'can compare' = [kind] <> "All" && [start before] >= CALCULATE(MIN(fct_sessions[session_date]), REMOVEFILTERS())
+		displayFolder: Period
+		lineageTag: 289e0ca0-20ea-59bb-a5d8-27ef90ce51e0
+
+	measure days = SWITCH([kind], "Month", DAY(EOMONTH(SELECTEDVALUE(Period[Start]), 0)), "Week", 7)
+		formatString: #,0
+		displayFolder: Period
+		lineageTag: 0d6a250a-9421-543e-ba68-ccd60bf1c6d9
+
+	measure 'days before' = IF([can compare], INT(SELECTEDVALUE(Period[Start]) - [start before]))
+		formatString: #,0
+		displayFolder: Period
+		lineageTag: 912e25fd-74ae-5f0a-bb67-9320cdeed6d4
+
+	measure 'no comparison' = IF([kind] = "All", "Choose a month or week to compare", "No complete period before this one")
+		displayFolder: Period
+		lineageTag: 536159c3-f955-51a3-9298-19160ef10647
+
+	measure 'name before' = IF([kind] = "Month", FORMAT([start before], "mmmm yyyy"), "the week before")
+		displayFolder: Period
+		lineageTag: f7021a4b-c643-5a15-a9f7-5a8b649cb479
+
+	measure 'average_order_value before' =
+				VAR starts = [start before]
+				VAR ends = SELECTEDVALUE(Period[Start]) - 1
+				RETURN IF([can compare], CALCULATE([average_order_value], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
+				    DATESBETWEEN(dim_date[date_day], starts, ends)))
+		formatString: \$#,0.00
+		displayFolder: Period before
+		lineageTag: 32053327-233b-5351-8eb5-c91f7bb80582
+
+	measure 'bounce_rate before' =
+				VAR starts = [start before]
+				VAR ends = SELECTEDVALUE(Period[Start]) - 1
+				RETURN IF([can compare], CALCULATE([bounce_rate], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
+				    DATESBETWEEN(dim_date[date_day], starts, ends)))
+		formatString: 0.0%
+		displayFolder: Period before
+		lineageTag: 5a231397-8bf8-5784-a7d7-3bce6a0ca79e
+
+	measure 'cart_abandonment_rate before' =
+				VAR starts = [start before]
+				VAR ends = SELECTEDVALUE(Period[Start]) - 1
+				RETURN IF([can compare], CALCULATE([cart_abandonment_rate], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
+				    DATESBETWEEN(dim_date[date_day], starts, ends)))
+		formatString: 0.0%
+		displayFolder: Period before
+		lineageTag: d9ba7964-22b0-5968-b8d7-59672c36af97
+
+	measure 'cart_visits before' =
+				VAR starts = [start before]
+				VAR ends = SELECTEDVALUE(Period[Start]) - 1
+				RETURN IF([can compare], CALCULATE([cart_visits], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
+				    DATESBETWEEN(dim_date[date_day], starts, ends)))
+		formatString: #,0
+		displayFolder: Period before
+		lineageTag: f29f4f23-874a-56c4-ba8e-ceb7078feeea
+
+	measure 'conversion_rate before' =
+				VAR starts = [start before]
+				VAR ends = SELECTEDVALUE(Period[Start]) - 1
+				RETURN IF([can compare], CALCULATE([conversion_rate], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
+				    DATESBETWEEN(dim_date[date_day], starts, ends)))
+		formatString: 0.00%
+		displayFolder: Period before
+		lineageTag: cd917a59-75e0-557c-9269-737f8173c3ae
+
+	measure 'order_lines before' =
+				VAR starts = [start before]
+				VAR ends = SELECTEDVALUE(Period[Start]) - 1
+				RETURN IF([can compare], CALCULATE([order_lines], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
+				    DATESBETWEEN(dim_date[date_day], starts, ends)))
+		formatString: #,0
+		displayFolder: Period before
+		lineageTag: 8df4755f-0ccb-524f-9358-4937ed83937f
+
+	measure 'orders before' =
+				VAR starts = [start before]
+				VAR ends = SELECTEDVALUE(Period[Start]) - 1
+				RETURN IF([can compare], CALCULATE([orders], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
+				    DATESBETWEEN(dim_date[date_day], starts, ends)))
+		formatString: #,0
+		displayFolder: Period before
+		lineageTag: 49e21020-d91d-5d2a-8ee7-2106f59fcd1c
+
+	measure 'product_revenue before' =
+				VAR starts = [start before]
+				VAR ends = SELECTEDVALUE(Period[Start]) - 1
+				RETURN IF([can compare], CALCULATE([product_revenue], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
+				    DATESBETWEEN(dim_date[date_day], starts, ends)))
+		formatString: \$#,0.00
+		displayFolder: Period before
+		lineageTag: e757a864-961f-52ee-84b3-e605c79f6790
+
+	measure 'product_views before' =
+				VAR starts = [start before]
+				VAR ends = SELECTEDVALUE(Period[Start]) - 1
+				RETURN IF([can compare], CALCULATE([product_views], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
+				    DATESBETWEEN(dim_date[date_day], starts, ends)))
+		formatString: #,0
+		displayFolder: Period before
+		lineageTag: 55f49201-57c3-5697-b508-7c93943e2c19
+
+	measure 'revenue before' =
+				VAR starts = [start before]
+				VAR ends = SELECTEDVALUE(Period[Start]) - 1
+				RETURN IF([can compare], CALCULATE([revenue], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
+				    DATESBETWEEN(dim_date[date_day], starts, ends)))
+		formatString: \$#,0.00
+		displayFolder: Period before
+		lineageTag: 1d2d6f1e-d0cc-5d96-a296-778a3eb524e5
+
+	measure 'sessions before' =
+				VAR starts = [start before]
+				VAR ends = SELECTEDVALUE(Period[Start]) - 1
+				RETURN IF([can compare], CALCULATE([sessions], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
+				    DATESBETWEEN(dim_date[date_day], starts, ends)))
+		formatString: #,0
+		displayFolder: Period before
+		lineageTag: d8ca39aa-a201-5974-b148-514ccafc1a92
+
+	measure 'units_sold before' =
+				VAR starts = [start before]
+				VAR ends = SELECTEDVALUE(Period[Start]) - 1
+				RETURN IF([can compare], CALCULATE([units_sold], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
+				    DATESBETWEEN(dim_date[date_day], starts, ends)))
+		formatString: #,0
+		displayFolder: Period before
+		lineageTag: b6b3b544-6f62-5534-bd00-3fe74175ab1e
+
+	measure 'users before' =
+				VAR starts = [start before]
+				VAR ends = SELECTEDVALUE(Period[Start]) - 1
+				RETURN IF([can compare], CALCULATE([users], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
+				    DATESBETWEEN(dim_date[date_day], starts, ends)))
+		formatString: #,0
+		displayFolder: Period before
+		lineageTag: 1a8997f6-8a9a-5ac2-8316-f60b53ce5ff5
+
+	measure 'revenue change' =
+				VAR this_period = [revenue] VAR last_period = [revenue before]
+				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0, 0, this_period - last_period)
+		displayFolder: Comparisons
+		lineageTag: 0d5707af-9ec7-5840-b9ce-ab6f1d72a6eb
+
+		formatStringDefinition =
+				VAR shown_text = UNICHAR(34) & (VAR this_period = [revenue] VAR last_period = [revenue before]
+				RETURN SWITCH(TRUE(),
+				    NOT [can compare], [no comparison],
+				    ISBLANK(last_period) || last_period = 0, "Nothing to compare in " & [name before],
+				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(DIVIDE(this_period - last_period, last_period)), "0.0%") & " from "
+				        & FORMAT(last_period, "$#,0.00"))) & UNICHAR(34)
+				RETURN shown_text & ";" & shown_text & ";" & shown_text
+
+	measure 'revenue verdict' =
+				VAR this_period = [revenue] VAR last_period = [revenue before] VAR change = DIVIDE(DIVIDE(this_period, [days]), DIVIDE(last_period, [days before])) - 1
+				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0 || MIN([orders], [orders before]) < 30 || ABS(change) < 0.01, 0, IF(change > 0, 1, -1))
+		displayFolder: Comparisons
+		lineageTag: ca6b8b4c-13d3-5341-9d8f-8587b83fdb0a
+
+		formatStringDefinition =
+				VAR shown_text = UNICHAR(34) & (VAR this_period = [revenue] VAR last_period = [revenue before]
+				RETURN SWITCH(TRUE(),
+				    NOT [can compare] || ISBLANK(last_period) || last_period = 0, "Not compared",
+				    MIN([orders], [orders before]) < 30, "Too few orders to judge",
+
+				    SWITCH([revenue verdict], 1, "Better", -1, "Worse", "About the same") & IF([days] <> [days before], ": " & SWITCH(TRUE(), DIVIDE(DIVIDE(this_period, [days]), DIVIDE(last_period, [days before])) - 1 > 0, "▲ ", DIVIDE(DIVIDE(this_period, [days]), DIVIDE(last_period, [days before])) - 1 < 0, "▼ ", "") & FORMAT(ABS(DIVIDE(DIVIDE(this_period, [days]), DIVIDE(last_period, [days before])) - 1), "0.0%") & " per day"))) & UNICHAR(34)
+				RETURN shown_text & ";" & shown_text & ";" & shown_text
+
+	measure 'conversion_rate change' =
+				VAR this_period = [conversion_rate] VAR last_period = [conversion_rate before]
+				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0, 0, this_period - last_period)
+		displayFolder: Comparisons
+		lineageTag: 6962c655-25d0-569d-b2a2-48a5b3ccdb15
+
+		formatStringDefinition =
+				VAR shown_text = UNICHAR(34) & (VAR this_period = [conversion_rate] VAR last_period = [conversion_rate before]
+				RETURN SWITCH(TRUE(),
+				    NOT [can compare], [no comparison],
+				    ISBLANK(last_period) || last_period = 0, "Nothing to compare in " & [name before],
+				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(this_period - last_period) * 100, "0.00") & " points" & " from "
+				        & FORMAT(last_period, "0.00%"))) & UNICHAR(34)
+				RETURN shown_text & ";" & shown_text & ";" & shown_text
+
+	measure 'conversion_rate verdict' =
+				VAR this_period = [conversion_rate] VAR last_period = [conversion_rate before] VAR change = DIVIDE(this_period - last_period, last_period)
+				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0 || MIN([orders], [orders before]) < 30 || ABS(change) < 0.01, 0, IF(change > 0, 1, -1))
+		displayFolder: Comparisons
+		lineageTag: 0359ff54-e3af-5574-a6f2-4caed3665c8f
+
+		formatStringDefinition =
+				VAR shown_text = UNICHAR(34) & (VAR this_period = [conversion_rate] VAR last_period = [conversion_rate before]
+				RETURN SWITCH(TRUE(),
+				    NOT [can compare] || ISBLANK(last_period) || last_period = 0, "Not compared",
+				    MIN([orders], [orders before]) < 30, "Too few orders to judge",
+
+				    SWITCH([conversion_rate verdict], 1, "Better", -1, "Worse", "About the same") )) & UNICHAR(34)
+				RETURN shown_text & ";" & shown_text & ";" & shown_text
+
+	measure 'average_order_value change' =
+				VAR this_period = [average_order_value] VAR last_period = [average_order_value before]
+				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0, 0, this_period - last_period)
+		displayFolder: Comparisons
+		lineageTag: 52369168-b0e5-5ba2-a019-d582e22327ae
+
+		formatStringDefinition =
+				VAR shown_text = UNICHAR(34) & (VAR this_period = [average_order_value] VAR last_period = [average_order_value before]
+				RETURN SWITCH(TRUE(),
+				    NOT [can compare], [no comparison],
+				    ISBLANK(last_period) || last_period = 0, "Nothing to compare in " & [name before],
+				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(DIVIDE(this_period - last_period, last_period)), "0.0%") & " from "
+				        & FORMAT(last_period, "$#,0.00"))) & UNICHAR(34)
+				RETURN shown_text & ";" & shown_text & ";" & shown_text
+
+	measure 'average_order_value verdict' =
+				VAR this_period = [average_order_value] VAR last_period = [average_order_value before] VAR change = DIVIDE(this_period - last_period, last_period)
+				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0 || MIN([orders], [orders before]) < 30 || ABS(change) < 0.01, 0, IF(change > 0, 1, -1))
+		displayFolder: Comparisons
+		lineageTag: 99a9e952-975d-562a-a5ee-4b80624b8a19
+
+		formatStringDefinition =
+				VAR shown_text = UNICHAR(34) & (VAR this_period = [average_order_value] VAR last_period = [average_order_value before]
+				RETURN SWITCH(TRUE(),
+				    NOT [can compare] || ISBLANK(last_period) || last_period = 0, "Not compared",
+				    MIN([orders], [orders before]) < 30, "Too few orders to judge",
+
+				    SWITCH([average_order_value verdict], 1, "Better", -1, "Worse", "About the same") )) & UNICHAR(34)
+				RETURN shown_text & ";" & shown_text & ";" & shown_text
+
+	measure 'sessions change' =
+				VAR this_period = [sessions] VAR last_period = [sessions before]
+				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0, 0, this_period - last_period)
+		displayFolder: Comparisons
+		lineageTag: f33392bb-6699-5e6c-8a43-6c5acc06a1af
+
+		formatStringDefinition =
+				VAR shown_text = UNICHAR(34) & (VAR this_period = [sessions] VAR last_period = [sessions before]
+				RETURN SWITCH(TRUE(),
+				    NOT [can compare], [no comparison],
+				    ISBLANK(last_period) || last_period = 0, "Nothing to compare in " & [name before],
+				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(DIVIDE(this_period - last_period, last_period)), "0.0%") & " from "
+				        & FORMAT(last_period, "#,0"))) & UNICHAR(34)
+				RETURN shown_text & ";" & shown_text & ";" & shown_text
+
+	measure 'sessions verdict' =
+				VAR this_period = [sessions] VAR last_period = [sessions before] VAR change = DIVIDE(DIVIDE(this_period, [days]), DIVIDE(last_period, [days before])) - 1
+				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0 || MIN([sessions], [sessions before]) < 100 || ABS(change) < 0.01, 0, IF(change > 0, 1, -1))
+		displayFolder: Comparisons
+		lineageTag: cdba2a88-2e4c-5592-be32-5850355701fa
+
+		formatStringDefinition =
+				VAR shown_text = UNICHAR(34) & (VAR this_period = [sessions] VAR last_period = [sessions before]
+				RETURN SWITCH(TRUE(),
+				    NOT [can compare] || ISBLANK(last_period) || last_period = 0, "Not compared",
+				    MIN([sessions], [sessions before]) < 100, "Too few visits to judge",
+
+				    SWITCH([sessions verdict], 1, "Better", -1, "Worse", "About the same") & IF([days] <> [days before], ": " & SWITCH(TRUE(), DIVIDE(DIVIDE(this_period, [days]), DIVIDE(last_period, [days before])) - 1 > 0, "▲ ", DIVIDE(DIVIDE(this_period, [days]), DIVIDE(last_period, [days before])) - 1 < 0, "▼ ", "") & FORMAT(ABS(DIVIDE(DIVIDE(this_period, [days]), DIVIDE(last_period, [days before])) - 1), "0.0%") & " per day"))) & UNICHAR(34)
+				RETURN shown_text & ";" & shown_text & ";" & shown_text
+
+	measure 'users change' =
+				VAR this_period = [users] VAR last_period = [users before]
+				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0, 0, this_period - last_period)
+		displayFolder: Comparisons
+		lineageTag: febcc18d-3d67-5174-8b08-ea29ef0e8ac4
+
+		formatStringDefinition =
+				VAR shown_text = UNICHAR(34) & (VAR this_period = [users] VAR last_period = [users before]
+				RETURN SWITCH(TRUE(),
+				    NOT [can compare], [no comparison],
+				    ISBLANK(last_period) || last_period = 0, "Nothing to compare in " & [name before],
+				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(DIVIDE(this_period - last_period, last_period)), "0.0%") & " from "
+				        & FORMAT(last_period, "#,0"))) & UNICHAR(34)
+				RETURN shown_text & ";" & shown_text & ";" & shown_text
+
+	measure 'users verdict' =
+				VAR this_period = [users] VAR last_period = [users before] VAR change = DIVIDE(this_period - last_period, last_period)
+				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0 || MIN([sessions], [sessions before]) < 100 || [days] <> [days before] || ABS(change) < 0.01, 0, IF(change > 0, 1, -1))
+		displayFolder: Comparisons
+		lineageTag: 1c318bcd-b36c-5972-aad1-5b4f47423a10
+
+		formatStringDefinition =
+				VAR shown_text = UNICHAR(34) & (VAR this_period = [users] VAR last_period = [users before]
+				RETURN SWITCH(TRUE(),
+				    NOT [can compare] || ISBLANK(last_period) || last_period = 0, "Not compared",
+				    MIN([sessions], [sessions before]) < 100, "Too few visits to judge",
+				    [days] <> [days before], "Periods differ in length",
+				    SWITCH([users verdict], 1, "Better", -1, "Worse", "About the same") )) & UNICHAR(34)
+				RETURN shown_text & ";" & shown_text & ";" & shown_text
+
+	measure 'bounce_rate change' =
+				VAR this_period = [bounce_rate] VAR last_period = [bounce_rate before]
+				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0, 0, this_period - last_period)
+		displayFolder: Comparisons
+		lineageTag: bb453dc3-82da-555f-8e5d-ede633d5cd42
+
+		formatStringDefinition =
+				VAR shown_text = UNICHAR(34) & (VAR this_period = [bounce_rate] VAR last_period = [bounce_rate before]
+				RETURN SWITCH(TRUE(),
+				    NOT [can compare], [no comparison],
+				    ISBLANK(last_period) || last_period = 0, "Nothing to compare in " & [name before],
+				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(this_period - last_period) * 100, "0.00") & " points" & " from "
+				        & FORMAT(last_period, "0.0%"))) & UNICHAR(34)
+				RETURN shown_text & ";" & shown_text & ";" & shown_text
+
+	measure 'bounce_rate verdict' =
+				VAR this_period = [bounce_rate] VAR last_period = [bounce_rate before] VAR change = DIVIDE(this_period - last_period, last_period)
+				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0 || MIN([sessions], [sessions before]) < 100 || ABS(change) < 0.01, 0, IF(change < 0, 1, -1))
+		displayFolder: Comparisons
+		lineageTag: 2c59cde9-2603-5c8b-92ce-28835f12a064
+
+		formatStringDefinition =
+				VAR shown_text = UNICHAR(34) & (VAR this_period = [bounce_rate] VAR last_period = [bounce_rate before]
+				RETURN SWITCH(TRUE(),
+				    NOT [can compare] || ISBLANK(last_period) || last_period = 0, "Not compared",
+				    MIN([sessions], [sessions before]) < 100, "Too few visits to judge",
+
+				    SWITCH([bounce_rate verdict], 1, "Better", -1, "Worse", "About the same") )) & UNICHAR(34)
+				RETURN shown_text & ";" & shown_text & ";" & shown_text
+
+	measure 'cart_abandonment_rate change' =
+				VAR this_period = [cart_abandonment_rate] VAR last_period = [cart_abandonment_rate before]
+				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0, 0, this_period - last_period)
+		displayFolder: Comparisons
+		lineageTag: 15516772-16fc-5a3f-be87-e4d601708312
+
+		formatStringDefinition =
+				VAR shown_text = UNICHAR(34) & (VAR this_period = [cart_abandonment_rate] VAR last_period = [cart_abandonment_rate before]
+				RETURN SWITCH(TRUE(),
+				    NOT [can compare], [no comparison],
+				    ISBLANK(last_period) || last_period = 0, "Nothing to compare in " & [name before],
+				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(this_period - last_period) * 100, "0.00") & " points" & " from "
+				        & FORMAT(last_period, "0.0%"))) & UNICHAR(34)
+				RETURN shown_text & ";" & shown_text & ";" & shown_text
+
+	measure 'cart_abandonment_rate verdict' =
+				VAR this_period = [cart_abandonment_rate] VAR last_period = [cart_abandonment_rate before] VAR change = DIVIDE(this_period - last_period, last_period)
+				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0 || MIN([cart_visits], [cart_visits before]) < 100 || ABS(change) < 0.01, 0, IF(change < 0, 1, -1))
+		displayFolder: Comparisons
+		lineageTag: 87c04448-3969-5ed7-8be7-9b4b845b9e5c
+
+		formatStringDefinition =
+				VAR shown_text = UNICHAR(34) & (VAR this_period = [cart_abandonment_rate] VAR last_period = [cart_abandonment_rate before]
+				RETURN SWITCH(TRUE(),
+				    NOT [can compare] || ISBLANK(last_period) || last_period = 0, "Not compared",
+				    MIN([cart_visits], [cart_visits before]) < 100, "Too few carts to judge",
+
+				    SWITCH([cart_abandonment_rate verdict], 1, "Better", -1, "Worse", "About the same") )) & UNICHAR(34)
+				RETURN shown_text & ";" & shown_text & ";" & shown_text
+
+	measure 'product_revenue change' =
+				VAR this_period = [product_revenue] VAR last_period = [product_revenue before]
+				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0, 0, this_period - last_period)
+		displayFolder: Comparisons
+		lineageTag: 13844c3e-b248-52f1-9b1b-491c5b26b6e6
+
+		formatStringDefinition =
+				VAR shown_text = UNICHAR(34) & (VAR this_period = [product_revenue] VAR last_period = [product_revenue before]
+				RETURN SWITCH(TRUE(),
+				    NOT [can compare], [no comparison],
+				    ISBLANK(last_period) || last_period = 0, "Nothing to compare in " & [name before],
+				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(DIVIDE(this_period - last_period, last_period)), "0.0%") & " from "
+				        & FORMAT(last_period, "$#,0.00"))) & UNICHAR(34)
+				RETURN shown_text & ";" & shown_text & ";" & shown_text
+
+	measure 'product_revenue verdict' =
+				VAR this_period = [product_revenue] VAR last_period = [product_revenue before] VAR change = DIVIDE(DIVIDE(this_period, [days]), DIVIDE(last_period, [days before])) - 1
+				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0 || MIN([order_lines], [order_lines before]) < 30 || ABS(change) < 0.01, 0, IF(change > 0, 1, -1))
+		displayFolder: Comparisons
+		lineageTag: 3b1d6847-a385-5d01-8031-522307643581
+
+		formatStringDefinition =
+				VAR shown_text = UNICHAR(34) & (VAR this_period = [product_revenue] VAR last_period = [product_revenue before]
+				RETURN SWITCH(TRUE(),
+				    NOT [can compare] || ISBLANK(last_period) || last_period = 0, "Not compared",
+				    MIN([order_lines], [order_lines before]) < 30, "Too few order lines to judge",
+
+				    SWITCH([product_revenue verdict], 1, "Better", -1, "Worse", "About the same") & IF([days] <> [days before], ": " & SWITCH(TRUE(), DIVIDE(DIVIDE(this_period, [days]), DIVIDE(last_period, [days before])) - 1 > 0, "▲ ", DIVIDE(DIVIDE(this_period, [days]), DIVIDE(last_period, [days before])) - 1 < 0, "▼ ", "") & FORMAT(ABS(DIVIDE(DIVIDE(this_period, [days]), DIVIDE(last_period, [days before])) - 1), "0.0%") & " per day"))) & UNICHAR(34)
+				RETURN shown_text & ";" & shown_text & ";" & shown_text
+
+	measure 'units_sold change' =
+				VAR this_period = [units_sold] VAR last_period = [units_sold before]
+				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0, 0, this_period - last_period)
+		displayFolder: Comparisons
+		lineageTag: 1b1f2405-b5ad-5399-8ef8-254375b0cb23
+
+		formatStringDefinition =
+				VAR shown_text = UNICHAR(34) & (VAR this_period = [units_sold] VAR last_period = [units_sold before]
+				RETURN SWITCH(TRUE(),
+				    NOT [can compare], [no comparison],
+				    ISBLANK(last_period) || last_period = 0, "Nothing to compare in " & [name before],
+				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(DIVIDE(this_period - last_period, last_period)), "0.0%") & " from "
+				        & FORMAT(last_period, "#,0"))) & UNICHAR(34)
+				RETURN shown_text & ";" & shown_text & ";" & shown_text
+
+	measure 'units_sold verdict' =
+				VAR this_period = [units_sold] VAR last_period = [units_sold before] VAR change = DIVIDE(DIVIDE(this_period, [days]), DIVIDE(last_period, [days before])) - 1
+				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0 || MIN([order_lines], [order_lines before]) < 30 || ABS(change) < 0.01, 0, IF(change > 0, 1, -1))
+		displayFolder: Comparisons
+		lineageTag: b814e9b3-23c3-53ec-a803-3845e30402f7
+
+		formatStringDefinition =
+				VAR shown_text = UNICHAR(34) & (VAR this_period = [units_sold] VAR last_period = [units_sold before]
+				RETURN SWITCH(TRUE(),
+				    NOT [can compare] || ISBLANK(last_period) || last_period = 0, "Not compared",
+				    MIN([order_lines], [order_lines before]) < 30, "Too few order lines to judge",
+
+				    SWITCH([units_sold verdict], 1, "Better", -1, "Worse", "About the same") & IF([days] <> [days before], ": " & SWITCH(TRUE(), DIVIDE(DIVIDE(this_period, [days]), DIVIDE(last_period, [days before])) - 1 > 0, "▲ ", DIVIDE(DIVIDE(this_period, [days]), DIVIDE(last_period, [days before])) - 1 < 0, "▼ ", "") & FORMAT(ABS(DIVIDE(DIVIDE(this_period, [days]), DIVIDE(last_period, [days before])) - 1), "0.0%") & " per day"))) & UNICHAR(34)
+				RETURN shown_text & ";" & shown_text & ";" & shown_text
+
+	measure 'product_views change' =
+				VAR this_period = [product_views] VAR last_period = [product_views before]
+				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0, 0, this_period - last_period)
+		displayFolder: Comparisons
+		lineageTag: 5b5369dd-e097-594c-8f98-7c61f11dcd60
+
+		formatStringDefinition =
+				VAR shown_text = UNICHAR(34) & (VAR this_period = [product_views] VAR last_period = [product_views before]
+				RETURN SWITCH(TRUE(),
+				    NOT [can compare], [no comparison],
+				    ISBLANK(last_period) || last_period = 0, "Nothing to compare in " & [name before],
+				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(DIVIDE(this_period - last_period, last_period)), "0.0%") & " from "
+				        & FORMAT(last_period, "#,0"))) & UNICHAR(34)
+				RETURN shown_text & ";" & shown_text & ";" & shown_text
+
+	measure 'product_views verdict' =
+				VAR this_period = [product_views] VAR last_period = [product_views before] VAR change = DIVIDE(DIVIDE(this_period, [days]), DIVIDE(last_period, [days before])) - 1
+				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0 || MIN([product_views], [product_views before]) < 100 || ABS(change) < 0.01, 0, IF(change > 0, 1, -1))
+		displayFolder: Comparisons
+		lineageTag: 185b951f-1070-534f-856e-b399f62b7d8c
+
+		formatStringDefinition =
+				VAR shown_text = UNICHAR(34) & (VAR this_period = [product_views] VAR last_period = [product_views before]
+				RETURN SWITCH(TRUE(),
+				    NOT [can compare] || ISBLANK(last_period) || last_period = 0, "Not compared",
+				    MIN([product_views], [product_views before]) < 100, "Too few views to judge",
+
+				    SWITCH([product_views verdict], 1, "Better", -1, "Worse", "About the same") & IF([days] <> [days before], ": " & SWITCH(TRUE(), DIVIDE(DIVIDE(this_period, [days]), DIVIDE(last_period, [days before])) - 1 > 0, "▲ ", DIVIDE(DIVIDE(this_period, [days]), DIVIDE(last_period, [days before])) - 1 < 0, "▼ ", "") & FORMAT(ABS(DIVIDE(DIVIDE(this_period, [days]), DIVIDE(last_period, [days before])) - 1), "0.0%") & " per day"))) & UNICHAR(34)
+				RETURN shown_text & ";" & shown_text & ";" & shown_text
+
+	measure 'effect on revenue' =
+				VAR this_period = [revenue]
+				VAR last_period = [revenue before]
+				VAR scale = IF(this_period = last_period, this_period,
+				    DIVIDE(this_period - last_period, LN(DIVIDE(this_period, last_period))))
+				RETURN IF(this_period > 0 && last_period > 0,
+				    SUMX(VALUES(Driver[Driver]), scale * SWITCH(Driver[Driver], "Days in the period", LN(DIVIDE([days], [days before])), "Visits per day", LN(DIVIDE(DIVIDE([sessions], [days]), DIVIDE([sessions before], [days before]))), "Orders per visit", LN(DIVIDE(DIVIDE([orders], [sessions]), DIVIDE([orders before], [sessions before]))), "Revenue per order", LN(DIVIDE(DIVIDE([revenue], [orders]), DIVIDE([revenue before], [orders before]))))))
+		formatString: +\$#,0;-\$#,0;\$0
+		displayFolder: Revenue change
+		lineageTag: a09499d3-38c9-5b74-9d07-f200bae3cd4e
+
+	measure 'revenue difference' = IF([can compare], [revenue] - [revenue before])
+		formatString: ▲ +\$#,0;▼ -\$#,0;\$0
+		displayFolder: Revenue change
+		lineageTag: b4a1cfdb-39be-5ba8-8081-e79dc037fac6
+
+	measure shown = SELECTEDVALUE(Show[Show], "Revenue")
+		displayFolder: Daily chart
+		lineageTag: 45bd635f-0784-514a-8f14-c6b73fb7dde2
+
+	measure 'shown value' = SWITCH([shown], "Revenue", [revenue], "Visits", [sessions], "Orders", [orders], "Conversion", [conversion_rate], "Bounce rate", [bounce_rate])
+		displayFolder: Daily chart
+		lineageTag: 9f8f1641-da09-56da-a219-d88193d221c6
+
+		formatStringDefinition = SWITCH([shown], "Revenue", "\$#,0.00", "Visits", "#,0", "Orders", "#,0", "Conversion", "0.00%", "Bounce rate", "0.0%")
+
+	measure 'shown value same weekday' =
+				VAR shift = IF([kind] = "Week", -7, -28)
+				RETURN IF([kind] <> "All",
+				    CALCULATE([shown value], REMOVEFILTERS(Period), DATEADD(dim_date[date_day], shift, DAY)))
+		displayFolder: Daily chart
+		lineageTag: 59cc616d-831c-5194-ad9e-eded9f42dc3d
+
+		formatStringDefinition = SWITCH([shown], "Revenue", "\$#,0.00", "Visits", "#,0", "Orders", "#,0", "Conversion", "0.00%", "Bounce rate", "0.0%")
+
+	measure 'title daily' =
+				[shown] & " per day" & SWITCH([kind],
+				"Month", ", next to the same weekday 4 weeks earlier",
+				"Week", ", next to the same weekday 1 week earlier")
+		displayFolder: Daily chart
+		lineageTag: 17948074-e047-561a-95fa-bbdf134c100a
+
+	measure 'share of visits' = DIVIDE([sessions], CALCULATE([sessions], ALLSELECTED(dim_channel)))
+		formatString: 0.0%
+		displayFolder: Tables
+		lineageTag: 6bf262cd-ad1e-5759-bdd6-8e97a087efaa
+
+	measure 'share of revenue' = DIVIDE([revenue], CALCULATE([revenue], ALLSELECTED(dim_channel)))
+		formatString: 0.0%
+		displayFolder: Tables
+		lineageTag: 7442df06-927d-5da6-917d-2ec61fa4a850
+
+	measure 'campaign note' =
+				VAR unnamed = CALCULATE([sessions], KEEPFILTERS(dim_channel[campaign] = "Unknown"))
+				RETURN FORMAT(unnamed, "#,0") & " of " & FORMAT([sessions], "#,0") & " visits (" & FORMAT(DIVIDE(unnamed, [sessions]), "0.0%")
+				    & ") have no campaign name and are left out."
+		displayFolder: Tables
+		lineageTag: 740cc8a3-693a-545f-bec9-9e38fd68cdf4
+
+	measure 'minimum visits' = SWITCH(SELECTEDVALUE(Minimum[Minimum]), "100 visits", 100, "500 visits", 500, "1,000 visits", 1000, 500)
+		formatString: #,0
+		displayFolder: Tables
+		lineageTag: 6e512607-a121-5eb7-9c13-ecc097d9ff4c
+
+	measure 'enough visits' = IF([sessions] >= [minimum visits], 1)
+		formatString: 0
+		displayFolder: Tables
+		lineageTag: ed0bd8cf-7a87-52c8-9e48-e71256ddb40d
+
+	measure rank =
+				IF(HASONEVALUE(dim_geography[country]) && [enough visits] = 1,
+				RANKX(FILTER(ALLSELECTED(dim_geography[country]), [enough visits] = 1), [conversion_rate], , DESC, SKIP))
+		formatString: 0
+		displayFolder: Tables
+		lineageTag: 6f29bb0a-eb17-53bc-af21-9dd1602db9d7
+
+	measure 'title countries' = "Countries ranked by conversion, with at least " & FORMAT([minimum visits], "#,0") & " visits"
+		displayFolder: Tables
+		lineageTag: 47a79389-650a-52ad-ab8d-d912e050bc1d
+
+	measure 'visits at step' = SWITCH(SELECTEDVALUE(Step[Step]), "All visits", [sessions], "Product view", [product_view_visits], "Add to cart", [cart_visits], "Checkout", [checkout_visits], "Purchase", [purchase_visits])
+		formatString: #,0
+		displayFolder: Funnel
+		lineageTag: 22180294-b5fa-55eb-a532-385546562915
+
+	measure 'visits at step before' = SWITCH(SELECTEDVALUE(Step[Step]), "Product view", [sessions], "Add to cart", [product_view_visits], "Checkout", [cart_visits], "Purchase", [checkout_visits])
+		formatString: #,0
+		displayFolder: Funnel
+		lineageTag: 0df51ece-6e6a-57c5-bcde-c704a153b303
+
+	measure 'share of step before' = DIVIDE([visits at step], [visits at step before])
+		formatString: 0.0%
+		displayFolder: Funnel
+		lineageTag: 180ed2a1-6477-5617-b651-bb3efbc9b968
+
+	measure 'fewer than step before' = IF(NOT ISBLANK([visits at step before]), [visits at step before] - [visits at step])
+		formatString: #,0
+		displayFolder: Funnel
+		lineageTag: 06d3526d-c546-5471-b7e2-0e77ef5119b7
+
+	measure 'cart note' =
+				FORMAT([lost_cart_visits], "#,0") & " of " & FORMAT([cart_visits], "#,0") & " visits with a cart ended without an order. "
+				& IF([purchase_visits_without_cart] > 0, "The funnel shows " & FORMAT([purchase_visits], "#,0")
+				    & " purchases, because " & FORMAT([purchase_visits_without_cart], "#,0")
+				    & " of them have no recorded add to cart.")
+		displayFolder: Funnel
+		lineageTag: 9dc8d1aa-a31f-54b4-be81-d92a95ba48cf
+
+	measure 'in product gap' =
+				VAR usual = CALCULATE([order_lines_per_100_views], REMOVEFILTERS(dim_product))
+				RETURN IF(SELECTEDVALUE(Gap[Gap], "Never bought") = "Never bought",
+				    IF([product_views] > 0 && [units_sold] = 0, 1),
+				    IF([units_sold] > 0 && [product_views] >= 100 && [order_lines_per_100_views] < usual / 2, 1))
+		formatString: 0
+		displayFolder: Products
+		lineageTag: 7a7eab87-1f16-52f5-916b-52f1fa567578
+
+	measure 'title product gap' =
+				IF(SELECTEDVALUE(Gap[Gap], "Never bought") = "Never bought", "Viewed, never bought",
+				"Viewed, rarely bought (at least 100 views, under half the usual sales per view)")
+		displayFolder: Products
+		lineageTag: 8ce866af-63ec-5450-bbd7-02e12cb1b521
+
+	measure 'product revenue note' =
+				VAR extra = ROUND([product_revenue] - [revenue], 2)
+				RETURN SWITCH(TRUE(),
+				    ISCROSSFILTERED(dim_product), "Only part of the products is selected. Category doesn't filter visits.",
+				    extra = 0, "Product sales equal revenue in this selection.",
+				    "Product sales are revenue (" & FORMAT([revenue], "$#,0.00") & ") plus " & FORMAT(extra, "$#,0.00")
+				        & " that Google repeats when a visit has several orders.")
+		displayFolder: Products
+		lineageTag: 09c8464d-3391-54b1-a9fe-5e1f1fbe5ce6
+
+	measure headline =
+				VAR this_period = [revenue]
+				VAR last_period = [revenue before]
+				VAR effects = FILTER(ADDCOLUMNS(VALUES(Driver[Driver]), "@effect", [effect on revenue]),
+				    ABS([@effect]) >= last_period * 0.005)
+				VAR helped = CONCATENATEX(TOPN(2, FILTER(effects, [@effect] > 0), ABS([@effect]), DESC), SWITCH(Driver[Driver], "Days in the period", "more days", "Visits per day", "more visits per day", "Orders per visit", "more orders per visit", "Revenue per order", "larger orders"), " and ", [@effect], DESC)
+				VAR hurt = CONCATENATEX(TOPN(2, FILTER(effects, [@effect] < 0), ABS([@effect]), DESC), SWITCH(Driver[Driver], "Days in the period", "fewer days", "Visits per day", "fewer visits per day", "Orders per visit", "fewer orders per visit", "Revenue per order", "smaller orders"), " and ", [@effect], ASC)
+				VAR rose = this_period > last_period
+				VAR per_day = DIVIDE(DIVIDE(this_period, [days]), DIVIDE(last_period, [days before])) - 1
+				VAR opposite = IF(rose, per_day < 0, per_day > 0)
+				VAR stronger = IF(rose, helped, hurt)
+				VAR weaker = IF(rose, hurt, helped)
+				RETURN IF(NOT [can compare] || NOT this_period > 0 || NOT last_period > 0,
+				    "Revenue was " & FORMAT(this_period + 0, "$#,0") & " from " & FORMAT([orders] + 0, "#,0") & " orders. " & IF([can compare], "No orders to compare with", [no comparison]) & ".",
+				    "Revenue " & IF(rose, "rose ", "fell ") & FORMAT(ABS(DIVIDE(this_period, last_period) - 1), "0.0%")
+				        & " to " & FORMAT(this_period, "$#,0") & " from " & [name before]
+				        & IF(opposite, ", but " & IF(rose, "fell ", "rose ") & FORMAT(ABS(per_day), "0.0%") & " per day")
+				        & IF(stronger <> "", ": " & stronger & IF(weaker <> "", " outweighed " & weaker)) & ".")
+		displayFolder: Texts
+		lineageTag: dbea5f89-5265-505e-bc06-bc1d22080cc6
+
+	measure 'title waterfall' =
+				IF(ISBLANK([effect on revenue]), "Why revenue changed: " & LOWER(IF([can compare], "No orders to compare with", [no comparison])),
+				"Why revenue changed by " & FORMAT([revenue difference], "+$#,0;-$#,0") & " from " & [name before])
+		displayFolder: Texts
+		lineageTag: 99d2548a-ab64-5f50-9eb8-01e9979c7194
+
+	measure 'title change' = IF([can compare], "Where the change came from", "Where the change came from: not compared")
+		displayFolder: Texts
+		lineageTag: 7470d862-9fdf-5237-b71e-d10420f08e82
+
+	measure footer =
+				"Showing " & FORMAT(MIN(Period[Day]), "d mmmm yyyy") & " to " & FORMAT(MAX(Period[Day]), "d mmmm yyyy")
+				& "  |  Data verified " & FORMAT(MAX(release[checked_at]), "d mmmm yyyy")
+				& "  |  Loaded: " & FORMAT(CALCULATE(MIN(fct_sessions[session_date]), REMOVEFILTERS()), "d mmmm yyyy")
+				& " to " & FORMAT(CALCULATE(MAX(fct_sessions[session_date]), REMOVEFILTERS()), "d mmmm yyyy")
+		displayFolder: Texts
+		lineageTag: 210286de-1729-5aa8-9e13-82d5d448c01b
+
+	measure 'headline channels' =
+				VAR best = TOPN(1, VALUES(dim_channel[channel]), [revenue], DESC)
+				VAR channel = MAXX(best, dim_channel[channel])
+				VAR earned = MAXX(best, [revenue])
+				VAR visits_there = MAXX(best, [sessions])
+				RETURN IF(earned > 0, channel & " brought the most revenue: " & FORMAT(earned, "$#,0") & ", or "
+				    & FORMAT(DIVIDE(earned, [revenue]), "0%") & " of the total from " & FORMAT(DIVIDE(visits_there, [sessions]), "0%")
+				    & " of the visits.", "No revenue in this selection.")
+		displayFolder: Texts
+		lineageTag: c7e1bde3-16af-5ea6-8ad4-e83677521228
+
+	measure 'headline audience' =
+				"Conversion rate by device: " & CONCATENATEX(VALUES(dim_device[device_category]),
+				dim_device[device_category] & " " & FORMAT([conversion_rate] + 0, "0.00%"), ", ", [conversion_rate], DESC) & "."
+		displayFolder: Texts
+		lineageTag: 14157918-6b56-5738-bb3a-8ad516d5aeb3
+
+	measure 'headline funnel' =
+				VAR without_view = [sessions] - [product_view_visits]
+				RETURN FORMAT(without_view, "#,0") & " of " & FORMAT([sessions], "#,0") & " visits ("
+				    & FORMAT(DIVIDE(without_view, [sessions]), "0%") & ") have no recorded product view."
+		displayFolder: Texts
+		lineageTag: ae3789ae-ffef-5e32-93b5-bebf9817c1aa
+
+	measure 'headline products' =
+				VAR best = TOPN(1, VALUES(dim_product[product_category]), [product_revenue], DESC)
+				VAR sold = MAXX(best, [product_revenue])
+				RETURN IF(sold > 0, MAXX(best, dim_product[product_category]) & " sells the most: " & FORMAT(sold, "$#,0") & ", or "
+				    & FORMAT(DIVIDE(sold, [product_revenue]), "0%") & " of product sales.", "Nothing was sold in this selection.")
+		displayFolder: Texts
+		lineageTag: 94a73a92-6341-5236-8de0-143824cd2b63
+
+	partition Report = calculated
+		mode: import
+		source =
+				ROW("Report", BLANK())
