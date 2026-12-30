@@ -129,5 +129,10 @@ select
     ) as product_category,
     product_brand,
     parent_sku,
-    parent_match
+    parent_match,
+    -- One readable name for all sizes and colors of a product page
+    coalesce(
+        max(product_name) filter (product_sku = parent_sku) over (partition by parent_sku),
+        product_name
+    ) as product_page
 from with_parent

@@ -50,10 +50,13 @@ def copy(version: int) -> None:
             f"REFERENCES serving_next.{link['to']} ({', '.join(link['to_columns'])})"
         )
     # The agent reads its definitions from here, so it never uses a formula that wasn't checked with this data.
+    # The report shows when this data was last compared with BigQuery. Only one publish runs at a time, so that is ours.
     con.execute(
         """
         CREATE TABLE serving.serving_next.release AS
-        SELECT ?::BIGINT AS gold_version, now()::TIMESTAMPTZ AS published_at, ? AS ossie_file""",
+        SELECT ?::BIGINT AS gold_version, now()::TIMESTAMPTZ AS published_at, ? AS ossie_file,
+            max(checked_at) AS checked_at, count(DISTINCT day) AS days_checked
+        FROM gold.ga.reconciliation""",
         [version, MODEL.read_text()],
     )
     postgres("DROP SCHEMA IF EXISTS serving CASCADE; ALTER SCHEMA serving_next RENAME TO serving")

@@ -80,7 +80,7 @@ models:
       - name: sessions_with_cart_and_purchase
         description: Visits that did both. Cart abandonment is 1 - this / sessions_with_cart.
   - name: agg_product_daily
-    description: Views, carts and sales per day and SKU.
+    description: Views, carts and sales per day, SKU, channel, device and place.
     columns:
       - name: session_date
         description: Google's reporting day (Pacific).
@@ -98,6 +98,30 @@ models:
               arguments:
                 to: ref('dim_product')
                 field: product_sku
+      - name: channel_key
+        description: How the visitor arrived.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_channel')
+                field: channel_key
+      - name: device_key
+        description: Device, browser and operating system.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_device')
+                field: device_key
+      - name: geography_key
+        description: Where the visitor was.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_geography')
+                field: geography_key
       - name: product_views
         description: Times the product page was opened.
       - name: add_to_carts

@@ -58,3 +58,7 @@ models:
           - accepted_values:
               arguments:
                 values: [exact, name, number, manual, no view]
+      - name: product_page
+        description: Name of the product page, the same for all its sizes and colors. For showing only, group by parent_sku.
+        data_tests:
+          - not_null
