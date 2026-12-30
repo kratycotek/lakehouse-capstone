@@ -43,6 +43,7 @@ airflow/logs/
 
 # --- Power BI ---
 **/.pbi/cache.abf
+**/.pbi/editorSettings.json
 **/.pbi/localSettings.json
 
 # --- Raw data ---

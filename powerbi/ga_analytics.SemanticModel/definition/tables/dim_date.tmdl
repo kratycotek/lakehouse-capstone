@@ -1,0 +1,70 @@
+/// One row per calendar day.
+table dim_date
+	dataCategory: Time
+	lineageTag: 672ded82-6b3d-5c9a-a80e-2323e7762336
+
+	/// The day.
+	column date_day
+		sourceColumn: date_day
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		isKey
+		lineageTag: 64175224-9986-5974-984c-2e1d986d0e1c
+
+	/// First day of the month.
+	column month_start
+		sourceColumn: month_start
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 8961391f-3e1a-5360-a77d-d3e37d07a403
+
+	column month_name
+		sourceColumn: month_name
+		dataType: string
+		lineageTag: ff90908c-115b-5e21-9d0f-ebcdb844eeb0
+
+	column month
+		sourceColumn: month
+		dataType: int64
+		summarizeBy: none
+		lineageTag: b3d68059-5f95-5fa3-b585-d78141e77007
+
+	column quarter
+		sourceColumn: quarter
+		dataType: int64
+		summarizeBy: none
+		lineageTag: 88a32fa3-77cd-5db3-88ed-8f1eb5bdc199
+
+	column year
+		sourceColumn: year
+		dataType: int64
+		summarizeBy: none
+		lineageTag: e7455ce4-d7c2-5f02-9889-715af958ad49
+
+	column day_name
+		sourceColumn: day_name
+		dataType: string
+		lineageTag: 6ae21d45-06ab-532e-970a-85a6d42482ec
+
+	/// 1 is Monday.
+	column day_of_week
+		sourceColumn: day_of_week
+		dataType: int64
+		summarizeBy: none
+		lineageTag: 14877bda-5b33-5a9c-889a-083ae5192aa2
+
+	column is_weekend
+		sourceColumn: is_weekend
+		dataType: boolean
+		lineageTag: a9b1d3eb-31e0-5fd7-9864-c73daac68ce1
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Server, Database, [CreateNavigationProperties = false]),
+				    Data = Source{[Schema="serving", Item="dim_date"]}[Data]
+				in
+				    Data
+
+	annotation OssieAIContext = {"synonyms": ["calendar"]}

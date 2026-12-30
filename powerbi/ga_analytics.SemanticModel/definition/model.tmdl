@@ -1,0 +1,23 @@
+/// Visits and orders of the Google Merchandise Store.
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+
+	annotation __PBI_TimeIntelligenceEnabled = 0
+
+ref table fct_sessions
+ref table dim_date
+ref table dim_channel
+ref table dim_device
+ref table dim_geography
+ref table agg_product_daily
+ref table dim_product
+ref table release
+ref table Report
+ref table Period
+ref table Split
+ref table Show
+ref table Step
+ref table Driver
+ref table Gap
+ref table Minimum

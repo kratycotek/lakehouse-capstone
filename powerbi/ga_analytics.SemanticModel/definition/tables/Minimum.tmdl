@@ -1,0 +1,21 @@
+table Minimum
+	lineageTag: e4570f6b-1ce1-563b-8762-f5232e31fcde
+
+	column Minimum
+		dataType: string
+		sourceColumn: [Value1]
+		summarizeBy: none
+		sortByColumn: 'Minimum Order'
+		lineageTag: bc0d58c7-7493-5893-b453-308a150f41b7
+
+	column 'Minimum Order'
+		dataType: int64
+		sourceColumn: [Value2]
+		summarizeBy: none
+		isHidden
+		lineageTag: 5b23b625-30b0-5b77-b843-d82325f6bb91
+
+	partition Minimum = calculated
+		mode: import
+		source =
+				{("100 visits", 0), ("500 visits", 1), ("1,000 visits", 2)}

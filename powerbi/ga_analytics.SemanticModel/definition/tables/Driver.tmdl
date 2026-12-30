@@ -1,0 +1,21 @@
+table Driver
+	lineageTag: fe67c8ad-e11e-5bfc-986c-91e2aaf1cae0
+
+	column Driver
+		dataType: string
+		sourceColumn: [Value1]
+		summarizeBy: none
+		sortByColumn: 'Driver Order'
+		lineageTag: 8287540d-0b40-5cbb-907f-6b10574b12ba
+
+	column 'Driver Order'
+		dataType: int64
+		sourceColumn: [Value2]
+		summarizeBy: none
+		isHidden
+		lineageTag: a0f09a98-d20e-556c-9e45-1cc1a953f560
+
+	partition Driver = calculated
+		mode: import
+		source =
+				{("Days in the period", 0), ("Visits per day", 1), ("Orders per visit", 2), ("Revenue per order", 3)}

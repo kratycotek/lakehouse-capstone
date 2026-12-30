@@ -1,0 +1,49 @@
+/// One row per SKU. Links to product metrics only, not to visits.
+table dim_product
+	lineageTag: d8dfb892-e25e-5cc3-85e2-06b8957166ca
+
+	/// Size or color that was bought.
+	column product_sku
+		sourceColumn: product_sku
+		dataType: string
+		isKey
+		lineageTag: f48c202c-eb6e-5621-bf50-cd762945d01f
+
+	column product_name
+		sourceColumn: product_name
+		dataType: string
+		lineageTag: 29c13414-8d93-5f59-ac34-953b4122ae10
+
+	/// Category at checkout.
+	column product_category
+		sourceColumn: product_category
+		dataType: string
+		lineageTag: b0e8ce96-aecf-5a46-847d-47a3629cc74e
+
+	column product_brand
+		sourceColumn: product_brand
+		dataType: string
+		lineageTag: 314ab38e-c776-5999-ba15-42753efe2d7d
+
+	/// SKU of the product page. Compare views with sales by this.
+	column parent_sku
+		sourceColumn: parent_sku
+		dataType: string
+		lineageTag: 279f8d1a-7763-555e-bf53-b6845e908c89
+
+	/// Name of the product page, the same for all its sizes and colors.
+	column product_page
+		sourceColumn: product_page
+		dataType: string
+		lineageTag: f6082f45-d695-51be-92e5-ac894fd0d93a
+
+	partition dim_product = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Server, Database, [CreateNavigationProperties = false]),
+				    Data = Source{[Schema="serving", Item="dim_product"]}[Data]
+				in
+				    Data
+
+	annotation OssieAIContext = {"synonyms": ["product", "item"]}

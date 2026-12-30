@@ -1,0 +1,38 @@
+table Split
+	lineageTag: 19007b3e-9d54-56e2-99d0-211912782258
+
+	column Split
+		dataType: string
+		sourceColumn: [Value1]
+		summarizeBy: none
+		sortByColumn: 'Split Order'
+		lineageTag: 59a2f0b3-8e75-5c91-bd73-0e9f296a1385
+
+		relatedColumnDetails
+			groupByColumn: 'Split Fields'
+
+	column 'Split Fields'
+		dataType: string
+		sourceColumn: [Value2]
+		summarizeBy: none
+		isHidden
+		sortByColumn: 'Split Order'
+		lineageTag: ddd148a0-0530-59ab-9b50-18307cd74046
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+	column 'Split Order'
+		dataType: int64
+		sourceColumn: [Value3]
+		summarizeBy: none
+		isHidden
+		lineageTag: 2b714329-ff89-5668-ae0d-28ff5a816fac
+
+	partition Split = calculated
+		mode: import
+		source =
+				{("Channel", NAMEOF('dim_channel'[channel]), 0), ("Device", NAMEOF('dim_device'[device_category]), 1), ("Country", NAMEOF('dim_geography'[country]), 2)}

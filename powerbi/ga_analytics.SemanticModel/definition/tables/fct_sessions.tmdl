@@ -1,0 +1,326 @@
+/// One row per visit.
+table fct_sessions
+	lineageTag: 1a349401-bd19-57ca-b91d-618c9e642b33
+
+	/// Key of the visit.
+	column session_key
+		sourceColumn: session_key
+		dataType: int64
+		isHidden
+		isKey
+		lineageTag: f5343ad7-7ee9-55a3-bb85-96945a325e3f
+
+	/// Day of the visit in the shop's time zone (Pacific).
+	column session_date
+		sourceColumn: session_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		isHidden
+		lineageTag: 0dc183bc-b223-520d-8b8c-d740279e1ad0
+
+	/// A browser, not a person.
+	column visitor_id
+		sourceColumn: visitor_id
+		dataType: string
+		isHidden
+		lineageTag: a3f7781a-7045-5000-bc50-8f2fc7357dba
+
+	column channel_key
+		sourceColumn: channel_key
+		dataType: int64
+		isHidden
+		lineageTag: 0e249e1a-e0e5-5e44-983c-f4fd7658387c
+
+	column device_key
+		sourceColumn: device_key
+		dataType: int64
+		isHidden
+		lineageTag: c171c78a-ca75-5d0e-8c85-65cca80e25f1
+
+	column geography_key
+		sourceColumn: geography_key
+		dataType: int64
+		isHidden
+		lineageTag: a484dabd-8f84-5eff-afd4-2f0936d29813
+
+	/// Always 1 so far.
+	column visits
+		sourceColumn: visits
+		dataType: int64
+		isHidden
+		lineageTag: 2b483ae7-03a2-52ca-a114-d8bf12deb9cd
+
+	/// Pages viewed in the visit.
+	column pageviews
+		sourceColumn: pageviews
+		dataType: int64
+		lineageTag: 2f2c2be4-4924-5121-89d8-681a34ef1cf7
+
+	/// Number of orders in the visit.
+	column transactions
+		sourceColumn: transactions
+		dataType: int64
+		isHidden
+		lineageTag: 9fe06b02-8a4f-53b9-b8d0-b19555cf805c
+
+	/// Google's total for the visit, the official revenue.
+	column revenue_usd
+		sourceColumn: revenue_usd
+		dataType: decimal
+		isHidden
+		lineageTag: f5a3f514-3915-5ba2-95eb-12ec51af2fc9
+
+	/// The visit opened a product page.
+	column has_product_view
+		sourceColumn: has_product_view
+		dataType: boolean
+		lineageTag: 0b6d3be1-1cda-5c2b-93dc-5f595539a66c
+
+	/// The visit added a product to the cart.
+	column has_add_to_cart
+		sourceColumn: has_add_to_cart
+		dataType: boolean
+		lineageTag: 259fc91e-9eb8-5970-bcf5-d12b1f9e5aee
+
+	/// The visit reached the checkout.
+	column has_checkout
+		sourceColumn: has_checkout
+		dataType: boolean
+		lineageTag: d9082f46-b2ae-5d40-a61c-23a19b4e0cea
+
+	/// The visit has at least one order.
+	column has_purchase
+		sourceColumn: has_purchase
+		dataType: boolean
+		lineageTag: b032c964-05b7-579e-9d6a-44dc8452e730
+
+	/// Google counted the visit as a bounce.
+	column is_bounce
+		sourceColumn: is_bounce
+		dataType: boolean
+		lineageTag: f1de3748-6d7b-540a-bdf7-9ed03ab6b315
+
+	/// The visitor's first visit, according to Google.
+	column is_new_visitor
+		sourceColumn: is_new_visitor
+		dataType: boolean
+		lineageTag: af1d8075-8727-5923-820b-c24d237f3903
+
+	/// Number of visits.
+	measure sessions = SUM('fct_sessions'[visits])
+		formatString: #,0
+		displayFolder: Traffic
+		lineageTag: 1f924933-2c61-59a4-9a0b-44f0ffac8333
+
+		annotation OssieExpressionDialect = OSSIE_SQL_2026
+
+		annotation OssieExpression = SUM(fct_sessions.visits)
+
+		annotation OssieAIContext = {"synonyms": ["visits", "traffic"]}
+
+	/// Number of different visitors. Can't be added up across days or channels.
+	measure users = DISTINCTCOUNTNOBLANK('fct_sessions'[visitor_id])
+		formatString: #,0
+		displayFolder: Traffic
+		lineageTag: 59670947-fe3c-5abf-afac-83cf982786de
+
+		annotation OssieExpressionDialect = OSSIE_SQL_2026
+
+		annotation OssieExpression = COUNT(DISTINCT fct_sessions.visitor_id)
+
+		annotation OssieAIContext = {"synonyms": ["visitors", "unique visitors"]}
+
+	/// Number of recorded purchases. One visit can have several.
+	measure orders = SUM('fct_sessions'[transactions])
+		formatString: #,0
+		displayFolder: Sales
+		lineageTag: 01f96b42-05dc-5466-9db9-24219d5b08a3
+
+		annotation OssieExpressionDialect = OSSIE_SQL_2026
+
+		annotation OssieExpression = SUM(fct_sessions.transactions)
+
+		annotation OssieAIContext = {"synonyms": ["transactions", "purchases"]}
+
+	/// Google's total per visit, in US dollars. Tax and shipping are not included.
+	measure revenue = SUM('fct_sessions'[revenue_usd])
+		formatString: \$#,0.00
+		displayFolder: Sales
+		lineageTag: 6f56436b-6ec1-5797-87b2-b622514cfd76
+
+		annotation OssieExpressionDialect = OSSIE_SQL_2026
+
+		annotation OssieExpression = SUM(fct_sessions.revenue_usd)
+
+		annotation OssieAIContext = {"synonyms": ["sales", "turnover"]}
+
+	/// Share of visits with at least one order. A visit with three orders counts once.
+	measure conversion_rate = DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_purchase] = TRUE())), SUM(fct_sessions[visits]))
+		formatString: 0.00%
+		displayFolder: Sales
+		lineageTag: c4fe1dfc-cd75-5b26-b26b-9891f51a7400
+
+		annotation OssieAIContext = {"synonyms": ["conversion"]}
+
+	/// Revenue per order in US dollars.
+	measure average_order_value = DIVIDE(SUM(fct_sessions[revenue_usd]), SUM(fct_sessions[transactions]))
+		formatString: \$#,0.00
+		displayFolder: Sales
+		lineageTag: f5d5adea-7859-5ca2-a120-c31d322f00c2
+
+		annotation OssieAIContext = {"synonyms": ["AOV", "basket size"]}
+
+	/// Share of visits that Google counted as a bounce.
+	measure bounce_rate = DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[is_bounce] = TRUE())), SUM(fct_sessions[visits]))
+		formatString: 0.0%
+		displayFolder: Traffic
+		lineageTag: 44694ccf-635e-5ddd-99b4-4a6c9f87f7a6
+
+		annotation OssieAIContext = {"synonyms": ["bounces"]}
+
+	/// Visits that opened a product page.
+	measure product_view_visits = CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_product_view] = TRUE()))
+		formatString: #,0
+		displayFolder: Funnel
+		lineageTag: f8c9153a-f23d-5baa-8b49-8dbab06640f7
+
+		annotation OssieAIContext = {"synonyms": ["viewed a product"]}
+
+	/// Visits that added a product to the cart.
+	measure cart_visits = CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE()))
+		formatString: #,0
+		displayFolder: Funnel
+		lineageTag: 70eb8f72-3b85-5035-912e-370e15f4a67a
+
+		annotation OssieAIContext = {"synonyms": ["added to cart"]}
+
+	/// Visits that reached the checkout.
+	measure checkout_visits = CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_checkout] = TRUE()))
+		formatString: #,0
+		displayFolder: Funnel
+		lineageTag: edacacee-8095-5e06-9438-9fa418914069
+
+		annotation OssieAIContext = {"synonyms": ["started checkout"]}
+
+	/// Visits with at least one order.
+	measure purchase_visits = CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_purchase] = TRUE()))
+		formatString: #,0
+		displayFolder: Funnel
+		lineageTag: d0fdc2a9-5f8d-5103-9613-dbf10334d0de
+
+		annotation OssieAIContext = {"synonyms": ["buying visits"]}
+
+	/// Visits with an add to cart, per visit that opened a product page. Can be above 100% in small groups, because visits can skip a step.
+	measure view_to_cart_rate = DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_product_view] = TRUE())))
+		formatString: 0.0%
+		displayFolder: Funnel
+		lineageTag: 115a6fa9-dd64-5dcb-9ba1-edd3ffac1e04
+
+		annotation OssieAIContext = {"synonyms": ["add to cart rate"]}
+
+	/// Visits that reached the checkout, per visit with an add to cart. Can be above 100% in small groups.
+	measure cart_to_checkout_rate = DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_checkout] = TRUE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE())))
+		formatString: 0.0%
+		displayFolder: Funnel
+		lineageTag: 77bbce1c-ff24-5a37-8fcb-e3814d1b6c24
+
+		annotation OssieAIContext = {"synonyms": ["checkout rate"]}
+
+	/// Visits with an order, per visit that reached the checkout. Can be above 100% in small groups.
+	measure checkout_to_purchase_rate = DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_purchase] = TRUE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_checkout] = TRUE())))
+		formatString: 0.0%
+		displayFolder: Funnel
+		lineageTag: bbc631e5-6621-57bb-9025-3df649acab81
+
+		annotation OssieAIContext = {"synonyms": ["checkout completion"]}
+
+	/// Share of visits with an add to cart that ended without an order.
+	measure cart_abandonment_rate = DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE()), KEEPFILTERS(fct_sessions[has_purchase] = FALSE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE())))
+		formatString: 0.0%
+		displayFolder: Funnel
+		lineageTag: fa59bcee-49fd-55f0-b4bf-55fbc4403c3e
+
+		annotation OssieAIContext = {"synonyms": ["abandonment"]}
+
+	/// Times a product page was opened. One visit can open several.
+	measure product_views = SUM('agg_product_daily'[product_views])
+		formatString: #,0
+		displayFolder: Products
+		lineageTag: 5305fc81-94c6-5de4-9ca6-f54285802db1
+
+		annotation OssieExpressionDialect = OSSIE_SQL_2026
+
+		annotation OssieExpression = SUM(agg_product_daily.product_views)
+
+		annotation OssieAIContext = {"synonyms": ["product page views"]}
+
+	/// Number of items bought.
+	measure units_sold = SUM('agg_product_daily'[units_sold])
+		formatString: #,0
+		displayFolder: Products
+		lineageTag: 00842e9d-951e-57ce-a3e4-b08f4465f624
+
+		annotation OssieExpressionDialect = OSSIE_SQL_2026
+
+		annotation OssieExpression = SUM(agg_product_daily.units_sold)
+
+		annotation OssieAIContext = {"synonyms": ["quantity", "items sold"]}
+
+	/// Google's revenue per product in US dollars. Adds up to slightly more than revenue. Use it only to compare products.
+	measure product_revenue = SUM('agg_product_daily'[product_revenue_usd])
+		formatString: \$#,0.00
+		displayFolder: Products
+		lineageTag: 751856ed-d0a7-5295-bd6a-f2adc9ac3572
+
+		annotation OssieExpressionDialect = OSSIE_SQL_2026
+
+		annotation OssieExpression = SUM(agg_product_daily.product_revenue_usd)
+
+		annotation OssieAIContext = {"synonyms": ["product sales"]}
+
+	/// Products in orders. An order with three different products has three lines.
+	measure order_lines = SUM('agg_product_daily'[purchase_lines])
+		formatString: #,0
+		displayFolder: Products
+		lineageTag: 4afce199-51ad-5941-8e0c-61a6921b85f7
+
+		annotation OssieExpressionDialect = OSSIE_SQL_2026
+
+		annotation OssieExpression = SUM(agg_product_daily.purchase_lines)
+
+		annotation OssieAIContext = {"synonyms": ["products ordered"]}
+
+	/// Order lines per 100 product page views. Not a conversion rate, because many products are bought without a recorded page view. Compare by dim_product.parent_sku or product_page, never by product_sku.
+	measure order_lines_per_100_views = DIVIDE(100 * SUM(agg_product_daily[purchase_lines]), SUM(agg_product_daily[product_views]))
+		formatString: #,0.0
+		displayFolder: Products
+		lineageTag: ae817900-1014-5843-bbd4-99e8f87925c4
+
+		annotation OssieAIContext = {"synonyms": ["sales per view"]}
+
+	/// Visits with an add to cart that ended without an order.
+	measure lost_cart_visits = CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE()), KEEPFILTERS(fct_sessions[has_purchase] = FALSE()))
+		formatString: #,0
+		displayFolder: Funnel
+		lineageTag: 971d99bf-9f41-56c7-9307-fc0c847a728a
+
+		annotation OssieAIContext = {"synonyms": ["abandoned carts"]}
+
+	/// Visits with an order but no recorded add to cart. They are in the funnel's last step, but not in cart abandonment.
+	measure purchase_visits_without_cart = CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_purchase] = TRUE()), KEEPFILTERS(fct_sessions[has_add_to_cart] = FALSE()))
+		formatString: #,0
+		displayFolder: Funnel
+		lineageTag: 6d6d6eb3-207f-53ce-8837-75a1a9de3de7
+
+		annotation OssieAIContext = {"synonyms": ["purchases without cart"]}
+
+	partition fct_sessions = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Server, Database, [CreateNavigationProperties = false]),
+				    Data = Source{[Schema="serving", Item="fct_sessions"]}[Data]
+				in
+				    Data
+
+	annotation OssieAIContext = {"synonyms": ["visits", "sessions"]}

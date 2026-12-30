@@ -1,0 +1,40 @@
+relationship sessions_to_date
+	fromColumn: fct_sessions.session_date
+	toColumn: dim_date.date_day
+
+relationship sessions_to_channel
+	fromColumn: fct_sessions.channel_key
+	toColumn: dim_channel.channel_key
+
+relationship sessions_to_device
+	fromColumn: fct_sessions.device_key
+	toColumn: dim_device.device_key
+
+relationship sessions_to_geography
+	fromColumn: fct_sessions.geography_key
+	toColumn: dim_geography.geography_key
+
+relationship products_to_date
+	fromColumn: agg_product_daily.session_date
+	toColumn: dim_date.date_day
+
+relationship products_to_channel
+	fromColumn: agg_product_daily.channel_key
+	toColumn: dim_channel.channel_key
+
+relationship products_to_device
+	fromColumn: agg_product_daily.device_key
+	toColumn: dim_device.device_key
+
+relationship products_to_geography
+	fromColumn: agg_product_daily.geography_key
+	toColumn: dim_geography.geography_key
+
+relationship products_to_product
+	fromColumn: agg_product_daily.product_sku
+	toColumn: dim_product.product_sku
+
+relationship dates_of_period
+	toCardinality: many
+	fromColumn: dim_date.date_day
+	toColumn: Period.Day

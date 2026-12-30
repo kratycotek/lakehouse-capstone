@@ -1,0 +1,31 @@
+table release
+	isHidden
+	lineageTag: 06066434-9c2f-5eca-afe1-a9c12209785e
+
+	column gold_version
+		sourceColumn: gold_version
+		dataType: int64
+		summarizeBy: none
+		lineageTag: 28b5cfa1-53ce-55ce-813d-5c5d4c2d4541
+
+	column days_checked
+		sourceColumn: days_checked
+		dataType: int64
+		summarizeBy: none
+		lineageTag: 67c595ba-89e2-5d96-89ec-adcc6caa04d6
+
+	column checked_at
+		sourceColumn: checked_at
+		dataType: dateTime
+		summarizeBy: none
+		lineageTag: 3a536555-f7a4-5a28-b47c-e3ad1a6d071e
+
+	partition release = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Server, Database, [CreateNavigationProperties = false]),
+				    Data = Source{[Schema="serving", Item="release"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"gold_version", "days_checked", "checked_at"})
+				in
+				    Selected

@@ -1,0 +1,21 @@
+table Gap
+	lineageTag: 4618ca8c-2b00-5f2c-8198-7e6615301df3
+
+	column Gap
+		dataType: string
+		sourceColumn: [Value1]
+		summarizeBy: none
+		sortByColumn: 'Gap Order'
+		lineageTag: 1f08ca25-b4b5-541d-afa6-26bc14ba7702
+
+	column 'Gap Order'
+		dataType: int64
+		sourceColumn: [Value2]
+		summarizeBy: none
+		isHidden
+		lineageTag: 4d5cfbb4-7e29-56c3-9bb0-bf88f702745a
+
+	partition Gap = calculated
+		mode: import
+		source =
+				{("Never bought", 0), ("Rarely bought", 1)}
