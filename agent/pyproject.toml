@@ -1,0 +1,36 @@
+[project]
+name = "ga-analyst"
+version = "0.1.0"
+description = "Answers business questions, with every metric taken from the Ossie file"
+requires-python = "==3.12.*"
+dependencies = [
+    "psycopg[binary]==3.3.7",
+    "pydantic==2.14.2",
+    "pyyaml==6.0.5",
+    "sqlglot==30.41.0",
+]
+
+[dependency-groups]
+dev = [
+    "basedpyright>=1.31",
+    "pgserver==0.1.4", # a small PostgreSQL for the tests, without Docker
+    "pytest>=8.3",
+    "ruff>=0.9",
+    "types-pyyaml>=6",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+extend-select = ["I", "TID252"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

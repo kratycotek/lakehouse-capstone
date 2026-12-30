@@ -291,6 +291,26 @@ other tables.
 **Foreign keys:** `publish` also creates the relationships from the Ossie file in PostgreSQL. It refuses a visit whose day, channel,
 device or place doesn't exist, and other tools can see how the tables belong together.
 
+## 25. The AI agent reads what Power BI reads
+**Decision:** the agent reads the PostgreSQL schema `serving`, which `publish` fills only after gold equals BigQuery (decision 22). The guide lets it query gold directly. This way the agent and Power BI can't disagree about the data, and the agent never shows unchecked numbers.
+
+`publish` also stores the Ossie file it checked, in `serving.release`. The agent takes its formulas from there, not from the file in the repository.
+
+**Example:** someone changes the formula of `revenue`. Until the next `publish`, the agent keeps the old formula. If the new one names a column that gold doesn't have, `publish` fails and the agent keeps working with the old one.
+
+Power BI gets a new formula only after `make powerbi` and a refresh, so do both in the same release.
+
+**What we give up:** `serving` holds only the latest copy, so the agent can't answer "what did this number look like last week?".
+
+## 26. The agent's answers about dates, changes and small numbers
+**Decision:**
+- **"Last month"** is the last complete month with data. The data ends on 28 February 2017, so that is February 2017.
+- **Dates without data** are refused: "That date does not exist in the data range. Did you mean December 2016?" An answer of 0 would look like a real result.
+- **Months of different length:** a comparison shows the total and the amount per day, because January has three days more than February.
+- **Fewer than 30 orders:** an average or rate gets a warning. Affiliates has an average order of $30.99, but from one order.
+- **"Why did revenue drop?"** The change is split into days, visits per day, orders per visit and revenue per order. The parts add up to the whole change. This shows what changed, not why. We don't use `conversion_rate` here, because it counts a visit with three orders once (1.16%), while orders per visit counts all three (1.20%).
+- **No metric fits:** the agent may write its own SELECT, and the answer says "not a governed metric, not confirmed".
+
 # Differences from the project guide
 Bronze loading all 15 columns is explained in decision 2.
 
@@ -300,6 +320,7 @@ Bronze loading all 15 columns is explained in decision 2.
 | `transform` runs when bronze changes | It also runs every hour | SQL changes and failed days are picked up without anyone starting a run |
 | Silver removes duplicates | A duplicate key fails that day | A duplicate means that something went wrong, so we want to see it |
 | Code in `ingestion/` | Code in `airflow/dags/lakehouse/` | Airflow can import it directly, and bronze and silver share the same connections |
+| The agent queries gold | It reads `serving`, the checked copy of gold | Decision 25 |
 
 `parent_sku` and `parent_match` are extra columns that the guide doesn't mention (decision 15).
 
