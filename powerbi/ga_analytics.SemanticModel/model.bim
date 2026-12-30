@@ -71,7 +71,7 @@
             "name": "revenue_usd",
             "sourceColumn": "revenue_usd",
             "dataType": "decimal",
-            "description": "Google's total for the visit, the official revenue (decision 10).",
+            "description": "Google's total for the visit, the official revenue.",
             "isHidden": true
           },
           {
@@ -183,7 +183,7 @@
           {
             "name": "revenue",
             "expression": "SUM('fct_sessions'[revenue_usd])",
-            "description": "Google's total per visit in US dollars, without tax and shipping (decision 10).",
+            "description": "Google's total per visit, in US dollars. Tax and shipping are not included.",
             "formatString": "\\$#,0.00",
             "displayFolder": "Sales",
             "annotations": [
@@ -349,7 +349,7 @@
             "name": "is_paid",
             "sourceColumn": "is_paid",
             "dataType": "boolean",
-            "description": "Paid Search, Display and Other Advertising (decision 18)."
+            "description": "Paid Search, Display and Other Advertising."
           }
         ],
         "description": "Where the visit came from.",

@@ -7,3 +7,4 @@ include:
   - minio/compose.yml
   - lakekeeper/compose.yml
   - airflow/compose.yml
+  - agent/compose.yml

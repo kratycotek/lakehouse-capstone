@@ -54,7 +54,7 @@ datasets:
       - name: revenue_usd
         expression: {sql: revenue_usd}
         datatype: Decimal
-        description: "Google's total for the visit, the official revenue (decision 10)."
+        description: "Google's total for the visit, the official revenue." # Decision 10
         extended_metadata: {hidden: true}
       - name: has_purchase
         expression: {sql: has_purchase}
@@ -137,7 +137,7 @@ datasets:
       - name: is_paid
         expression: {sql: is_paid}
         datatype: Boolean
-        description: "Paid Search, Display and Other Advertising (decision 18)."
+        description: "Paid Search, Display and Other Advertising." # Decision 18
 
   - name: dim_device
     source: ga.dim_device
@@ -231,7 +231,7 @@ metrics:
     expression: {sql: SUM(fct_sessions.transactions)}
 
   - name: revenue
-    description: Google's total per visit in US dollars, without tax and shipping (decision 10).
+    description: Google's total per visit, in US dollars. Tax and shipping are not included. # Decision 10
     ai_context: {synonyms: [sales, turnover]}
     extended_metadata: {group_labels: [Sales]}
     nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '\$#,0.00'}}]

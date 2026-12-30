@@ -8,7 +8,7 @@ from pydantic import Field
 from analyst.rows import Row
 from analyst.semantic.catalog import Catalog, Database
 from analyst.semantic.request import BadRequest, Filter, Form, MetricRequest, Period
-from analyst.tools.query_metric import query_metric
+from analyst.tools.query_metric import few_orders, query_metric
 from analyst.tools.results import Result
 
 DESCRIPTION = (
@@ -43,7 +43,9 @@ async def explain_change(args: Args, catalog: Catalog, database: Database) -> Re
     drivers = [Driver(name, now[name], before[name]) for name in now]
     if any(driver.now <= 0 or driver.before <= 0 for driver in drivers):
         raise BadRequest("One of the periods has no orders or revenue, so its change can't be split")
-    return result.model_copy(update={"id": f"{result.id}x", "rows": split_change(drivers)})
+    return result.model_copy(
+        update={"id": f"{result.id}x", "rows": split_change(drivers), "warnings": few_orders([row])}
+    )
 
 
 def split_change(drivers: list[Driver]) -> list[Row]:

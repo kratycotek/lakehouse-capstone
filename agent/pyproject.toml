@@ -4,15 +4,19 @@ version = "0.1.0"
 description = "Answers business questions, with every metric taken from the Ossie file"
 requires-python = "==3.12.*"
 dependencies = [
+    "claude-agent-sdk==0.2.205",
+    "fastapi==0.162.0",
     "psycopg[binary]==3.3.7",
     "pydantic==2.14.2",
     "pyyaml==6.0.5",
     "sqlglot==30.41.0",
+    "uvicorn[standard]==0.54.0",
 ]
 
 [dependency-groups]
 dev = [
     "basedpyright>=1.31",
+    "httpx>=0.28", # the test client of FastAPI
     "pgserver==0.1.4", # a small PostgreSQL for the tests, without Docker
     "pytest>=8.3",
     "ruff>=0.9",
@@ -32,5 +36,7 @@ extend-select = ["I", "TID252"]
 ban-relative-imports = "all"
 
 [tool.pytest.ini_options]
+addopts = "-m 'not live'"
+markers = ["live: asks Claude, which costs money"]
 testpaths = ["tests"]
 pythonpath = ["."]

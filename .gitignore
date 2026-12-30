@@ -23,6 +23,9 @@ __pycache__/
 node_modules/
 web/dist/
 
+# --- AI agent (local chats and logs) ---
+agent/.data/
+
 # --- dbt ---
 dbt/target/
 dbt/dbt_packages/

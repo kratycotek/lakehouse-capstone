@@ -16,7 +16,9 @@ def explain(catalog: Catalog, warehouse: Warehouse, **args: object):
 
 
 def test_the_parts_add_up_to_the_change(catalog: Catalog, warehouse: Warehouse):
-    *parts, total = explain(catalog, warehouse, period=FEBRUARY, compare_with=JANUARY).rows
+    result = explain(catalog, warehouse, period=FEBRUARY, compare_with=JANUARY)
+    *parts, total = result.rows
+    assert result.warnings == ["This result: the average or rate rests on only 1 order"]
     effects = {str(part["driver"]): float(part["effect_usd"] or 0) for part in parts}
     assert (total["before"], total["now"], total["effect_usd"]) == (30.0, 99.0, 69.0)
     assert round(sum(effects.values()), 2) == 69.0
