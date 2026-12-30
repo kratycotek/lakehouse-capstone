@@ -12,7 +12,7 @@ with products as (
 )
 
 select
-    md5(hit_key || '|' || product_position) as hit_product_key,
+    {{ to_key("hit_key || '|' || product_position") }} as hit_product_key,
     hit_key, -- links to slv_hits
     session_key, -- links to slv_sessions
     hit_number,

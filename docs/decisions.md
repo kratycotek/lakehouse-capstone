@@ -271,6 +271,26 @@ size, but silver keeps a copy of every rebuilt day.
 
 **Remember:** a version older than 14 days can't be restored. Reloading the day from BigQuery always works.
 
+## 24. Keys are 64-bit integers
+**Decision:** every key we make ourselves is a `BIGINT`: the MD5 of the natural key, shortened to 63 bits (`to_key` macro). Google's own
+IDs, such as `visitor_id`, stay as Google gives them.
+
+**Why not text:** we first stored the MD5 as 32 characters. In `fct_product_events` the keys took 222 of 244 MB.
+
+| Measured on 120 days | Text | Integer |
+|---|---|---|
+| `fct_sessions` in PostgreSQL | 68 MB | 36 MB |
+| Its index | 18 MB | 7 MB |
+| Joining hits to sessions in DuckDB | 163 ms | 46 ms |
+
+**Why not 1, 2, 3:** we rebuild single days. The same visit must get the same key again, or the rebuilt day no longer matches the
+other tables.
+
+**Can two rows get the same key?** With 5 million rows the chance is about 1 in a million. The uniqueness tests would find it.
+
+**Foreign keys:** `publish` also creates the relationships from the Ossie file in PostgreSQL. It refuses a visit whose day, channel,
+device or place doesn't exist, and other tools can see how the tables belong together.
+
 # Differences from the project guide
 Bronze loading all 15 columns is explained in decision 2.
 

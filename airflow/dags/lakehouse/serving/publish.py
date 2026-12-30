@@ -30,7 +30,8 @@ def copy(version: int) -> None:
 
     postgres("DROP SCHEMA IF EXISTS serving_next CASCADE; CREATE SCHEMA serving_next")
     con.execute("CALL pg_clear_cache()")  # otherwise DuckDB doesn't see the new schema
-    for dataset in load_model()["datasets"]:
+    model = load_model()
+    for dataset in model["datasets"]:
         name = dataset["name"]
         query = dataset_sql(dataset, "checked_gold")
         con.execute(f"CREATE TABLE serving.serving_next.{name} AS {query}")
@@ -40,5 +41,13 @@ def copy(version: int) -> None:
         if copied != expected:
             raise RuntimeError(f"{name}: copied {copied} of {expected} rows")
         log.info("%s: %s rows", name, copied)
+    for link in model[
+        "relationships"
+    ]:  # PostgreSQL refuses a visit whose channel, device or day doesn't exist
+        postgres(
+            f"ALTER TABLE serving_next.{link['from']} ADD CONSTRAINT {link['name']} "
+            f"FOREIGN KEY ({', '.join(link['from_columns'])}) "
+            f"REFERENCES serving_next.{link['to']} ({', '.join(link['to_columns'])})"
+        )
     postgres("DROP SCHEMA IF EXISTS serving CASCADE; ALTER SCHEMA serving_next RENAME TO serving")
     log.info("Power BI now reads gold version %s", version)

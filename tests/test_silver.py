@@ -110,6 +110,29 @@ def test_a_new_column_is_added(run):
     assert rows == [(1,), (None,), (None,), (None,)]
 
 
+def key_type(run):
+    return run.con.execute("SELECT typeof(key) FROM silver.ga.slv_hits LIMIT 1").fetchone()[0]
+
+
+def test_a_new_column_type_replaces_the_whole_table(run):
+    run.extra = ", 'a1' AS key"
+    build.publish_good_days(run, DAYS)
+    run.version, run.extra = "v2", ", 1::BIGINT AS key"
+    build.publish_good_days(run, DAYS)
+    assert key_type(run) == "BIGINT"
+    assert set(silver(run).values()) == {"v2"}
+
+
+def test_a_new_column_type_is_refused_if_a_day_is_missing(run):
+    run.extra = ", 'a1' AS key"
+    build.publish_good_days(run, DAYS)
+    run.version, run.extra = "v2", ", 1::BIGINT AS key"
+    with pytest.raises(RuntimeError, match="new type"):
+        build.publish_good_days(run, DAYS[:2])
+    assert key_type(run) == "VARCHAR"
+    assert silver(run) == dict.fromkeys(DAYS, "v1")
+
+
 def test_a_crash_while_publishing_changes_nothing(run, monkeypatch):
     build.publish_good_days(run, DAYS)
     run.version = "v2"

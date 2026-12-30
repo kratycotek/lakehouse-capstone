@@ -66,6 +66,12 @@ def test_a_column_renamed_in_gold_is_found(gold, model):
     assert problem.startswith("dim_channel") and '"channel"' in problem
 
 
+def test_a_field_with_another_type_than_in_gold_is_found(gold, model):
+    gold.execute("ALTER TABLE gold.ga.dim_device ALTER device_key TYPE VARCHAR")
+    problems = semantic.find_problems(gold, model, "gold")
+    assert problems == ["dim_device.device_key: gold has VARCHAR, Ossie says Integer"]
+
+
 def test_a_metric_with_an_unknown_field_is_found(gold, model):
     model["metrics"][0]["expression"]["sql"] = "SUM(fct_sessions.nothing)"
     (problem,) = semantic.find_problems(gold, model, "gold")

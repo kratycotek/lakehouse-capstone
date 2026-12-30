@@ -45,6 +45,14 @@ def attach_serving(con: duckdb.DuckDBPyConnection) -> None:
     con.execute("ATTACH 'dbname=serving' AS serving (TYPE postgres, SECRET ducklake_login)")
 
 
+def has_other_types(con: duckdb.DuckDBPyConnection, candidate: str, target: str) -> bool:
+    """Return whether a column changed its type. Inserting would silently turn the new values into the old type."""
+    old, new = (
+        {row[0]: row[1] for row in con.execute(f"DESCRIBE {t}").fetchall()} for t in (target, candidate)
+    )
+    return any(new[name] != kind for name, kind in old.items() if name in new)
+
+
 def add_new_columns(con: duckdb.DuckDBPyConnection, candidate: str, target: str) -> None:
     """Add columns that only the candidate has. Days that aren't rebuilt show NULL there."""
     existing = {row[0] for row in con.execute(f"DESCRIBE {target}").fetchall()}

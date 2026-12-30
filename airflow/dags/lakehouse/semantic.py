@@ -14,6 +14,17 @@ SCHEMA = (
     SEMANTIC_DIR / "ossie-schema-0.3.0.dev0.json"
 )  # Ossie is still a draft, so we keep the version we use
 
+# The DuckDB types that gold uses, and what Ossie calls them.
+TYPES = {
+    "VARCHAR": "String",
+    "BIGINT": "Integer",
+    "DECIMAL": "Decimal",
+    "DOUBLE": "Float",
+    "BOOLEAN": "Boolean",
+    "DATE": "Date",
+    "TIMESTAMP": "DateTime",
+}
+
 
 def load_model() -> dict:
     return yaml.safe_load(MODEL.read_text())
@@ -45,6 +56,14 @@ def find_problems(con: duckdb.DuckDBPyConnection, model: dict, catalog: str) -> 
     working = [name for name, d in datasets.items() if try_out(name, dataset_sql(d, catalog))]
     if len(working) < len(datasets):
         return problems  # otherwise every metric would complain about the same table
+    for name, dataset in datasets.items():
+        columns = con.execute(f"DESCRIBE {dataset_sql(dataset, catalog)}").fetchall()
+        for field, column in zip(dataset["fields"], columns, strict=True):
+            kind = column[1].split("(")[0]
+            if TYPES.get(kind) != field.get("datatype"):
+                problems.append(
+                    f"{name}.{field['name']}: gold has {kind}, Ossie says {field.get('datatype')}"
+                )
     tables = ", ".join(f"({dataset_sql(d, catalog)}) AS {name}" for name, d in datasets.items())
     for metric in model.get("metrics", []):
         try_out(metric["name"], f"SELECT {metric['expression']['sql']} FROM {tables}")

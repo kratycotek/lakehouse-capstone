@@ -12,7 +12,7 @@ datasets:
     fields:
       - name: session_key
         expression: {sql: session_key}
-        datatype: String
+        datatype: Integer
         description: "Key of the visit."
         extended_metadata: {hidden: true}
       - name: session_date
@@ -27,15 +27,15 @@ datasets:
         extended_metadata: {hidden: true}
       - name: channel_key
         expression: {sql: channel_key}
-        datatype: String
+        datatype: Integer
         extended_metadata: {hidden: true}
       - name: device_key
         expression: {sql: device_key}
-        datatype: String
+        datatype: Integer
         extended_metadata: {hidden: true}
       - name: geography_key
         expression: {sql: geography_key}
-        datatype: String
+        datatype: Integer
         extended_metadata: {hidden: true}
       - name: visits
         expression: {sql: visits}
@@ -89,12 +89,15 @@ datasets:
       - name: month
         expression: {sql: month}
         datatype: Integer
+        extended_metadata: {default_aggregation: none}
       - name: quarter
         expression: {sql: quarter}
         datatype: Integer
+        extended_metadata: {default_aggregation: none}
       - name: year
         expression: {sql: year}
         datatype: Integer
+        extended_metadata: {default_aggregation: none}
       - name: day_name
         expression: {sql: day_name}
         datatype: String
@@ -102,6 +105,7 @@ datasets:
         expression: {sql: day_of_week}
         datatype: Integer
         description: "1 is Monday."
+        extended_metadata: {default_aggregation: none}
       - name: is_weekend
         expression: {sql: is_weekend}
         datatype: Boolean
@@ -114,7 +118,7 @@ datasets:
     fields:
       - name: channel_key
         expression: {sql: channel_key}
-        datatype: String
+        datatype: Integer
         extended_metadata: {hidden: true}
       - name: channel
         expression: {sql: channel}
@@ -143,7 +147,7 @@ datasets:
     fields:
       - name: device_key
         expression: {sql: device_key}
-        datatype: String
+        datatype: Integer
         extended_metadata: {hidden: true}
       - name: device_category
         expression: {sql: device_category}
@@ -164,7 +168,7 @@ datasets:
     fields:
       - name: geography_key
         expression: {sql: geography_key}
-        datatype: String
+        datatype: Integer
         extended_metadata: {hidden: true}
       - name: continent
         expression: {sql: continent}
@@ -208,27 +212,37 @@ metrics:
   - name: sessions
     description: Number of visits.
     ai_context: {synonyms: [visits, traffic]}
+    extended_metadata: {group_labels: [Traffic]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0'}}]
     expression: {sql: SUM(fct_sessions.visits)}
 
   - name: users
     description: Number of different visitors. Can't be added up across days or channels.
     ai_context: {synonyms: [visitors, unique visitors]}
+    extended_metadata: {group_labels: [Traffic]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0'}}]
     expression: {sql: COUNT(DISTINCT fct_sessions.visitor_id)}
 
   - name: orders
     description: Number of recorded purchases. One visit can have several.
     ai_context: {synonyms: [transactions, purchases]}
+    extended_metadata: {group_labels: [Sales]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0'}}]
     expression: {sql: SUM(fct_sessions.transactions)}
 
   - name: revenue
     description: Google's total per visit in US dollars, without tax and shipping (decision 10).
     ai_context: {synonyms: [sales, turnover]}
+    extended_metadata: {group_labels: [Sales]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '\$#,0.00'}}]
     expression: {sql: SUM(fct_sessions.revenue_usd)}
 
   # Ratios need their own DAX, because the converter only translates simple totals.
   - name: conversion_rate
     description: Share of visits with at least one order. A visit with three orders counts once.
     ai_context: {synonyms: [conversion]}
+    extended_metadata: {group_labels: [Sales]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '0.00%'}}]
     expression:
       sql: SUM(CASE WHEN fct_sessions.has_purchase THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(fct_sessions.visits), 0)
       nonportable_dialects:
@@ -238,6 +252,8 @@ metrics:
   - name: average_order_value
     description: Revenue per order in US dollars.
     ai_context: {synonyms: [AOV, basket size]}
+    extended_metadata: {group_labels: [Sales]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '\$#,0.00'}}]
     expression:
       sql: SUM(fct_sessions.revenue_usd) / NULLIF(SUM(fct_sessions.transactions), 0)
       nonportable_dialects:
