@@ -1,19 +1,55 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
-  "name": "browsers",
+  "name": "by_device",
   "position": {
-    "x": 1237.3,
+    "x": 0.0,
     "y": 0,
     "z": 2900,
     "height": 542,
-    "width": 602.7,
+    "width": 912.0,
     "tabOrder": 2900
   },
   "visual": {
-    "visualType": "tableEx",
+    "visualType": "pivotTable",
     "query": {
       "queryState": {
-        "Values": {
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_geography"
+                    }
+                  },
+                  "Property": "country"
+                }
+              },
+              "queryRef": "dim_geography.country",
+              "nativeQueryRef": "Country",
+              "displayName": "Country",
+              "active": true
+            }
+          ],
+          "fieldParameters": [
+            {
+              "parameterExpr": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Place"
+                    }
+                  },
+                  "Property": "Place"
+                }
+              },
+              "index": 0,
+              "length": 1
+            }
+          ]
+        },
+        "Columns": {
           "projections": [
             {
               "field": {
@@ -23,13 +59,17 @@
                       "Entity": "dim_device"
                     }
                   },
-                  "Property": "browser"
+                  "Property": "device_category"
                 }
               },
-              "queryRef": "dim_device.browser",
-              "nativeQueryRef": "Browser",
-              "displayName": "Browser"
-            },
+              "queryRef": "dim_device.device_category",
+              "nativeQueryRef": "Device",
+              "displayName": "Device"
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
             {
               "field": {
                 "Measure": {
@@ -72,8 +112,8 @@
                 }
               },
               "queryRef": "fct_sessions.conversion_rate",
-              "nativeQueryRef": "Conversion rate",
-              "displayName": "Conversion rate"
+              "nativeQueryRef": "Conversion",
+              "displayName": "Conversion"
             }
           ]
         }
@@ -396,7 +436,65 @@
             }
           },
           "selector": {
-            "metadata": "fct_sessions.sessions"
+            "metadata": "fct_sessions.bounce_rate"
+          }
+        }
+      ],
+      "rowHeaders": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#333333'"
+                    }
+                  }
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "showExpandCollapseButtons": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTotals": [
+        {
+          "properties": {
+            "rowSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "columnSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
           }
         }
       ]
@@ -415,7 +513,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Browsers'"
+                  "Value": "'Does the device matter everywhere?'"
                 }
               }
             },
@@ -609,7 +707,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'All browsers, also those with few visits.'"
+                  "Value": "'Compare the devices within one country or browser. A combination with too few visits is left empty.'"
                 }
               }
             }
@@ -642,7 +740,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'All browsers, also those with few visits.'"
+                  "Value": "'Compare the devices within one country or browser. A combination with too few visits is left empty.'"
                 }
               }
             }
@@ -655,15 +753,15 @@
   "filterConfig": {
     "filters": [
       {
-        "name": "has_visits_br",
+        "name": "enough_pair",
         "field": {
           "Measure": {
             "Expression": {
               "SourceRef": {
-                "Entity": "fct_sessions"
+                "Entity": "Report"
               }
             },
-            "Property": "sessions"
+            "Property": "enough visits"
           }
         },
         "type": "Advanced",
@@ -674,32 +772,28 @@
           "From": [
             {
               "Name": "m",
-              "Entity": "fct_sessions",
+              "Entity": "Report",
               "Type": 0
             }
           ],
           "Where": [
             {
               "Condition": {
-                "Not": {
-                  "Expression": {
-                    "Comparison": {
-                      "ComparisonKind": 0,
-                      "Left": {
-                        "Measure": {
-                          "Expression": {
-                            "SourceRef": {
-                              "Source": "m"
-                            }
-                          },
-                          "Property": "sessions"
+                "Comparison": {
+                  "ComparisonKind": 0,
+                  "Left": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "m"
                         }
                       },
-                      "Right": {
-                        "Literal": {
-                          "Value": "null"
-                        }
-                      }
+                      "Property": "enough visits"
+                    }
+                  },
+                  "Right": {
+                    "Literal": {
+                      "Value": "1L"
                     }
                   }
                 }
@@ -710,5 +804,5 @@
       }
     ]
   },
-  "parentGroupName": "grp_places"
+  "parentGroupName": "grp_by_device"
 }

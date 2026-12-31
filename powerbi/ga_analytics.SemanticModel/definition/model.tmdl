@@ -16,6 +16,7 @@ ref table release
 ref table Report
 ref table Period
 ref table Split
+ref table Place
 ref table Show
 ref table Step
 ref table Driver

@@ -34,7 +34,7 @@ table agg_product_daily
 		isHidden
 		lineageTag: 21907138-e5ed-5ea4-bfc4-0ca383a30e12
 
-	/// Times the product page was opened.
+	/// Times the product was opened in the quick view.
 	column product_views
 		sourceColumn: product_views
 		dataType: int64

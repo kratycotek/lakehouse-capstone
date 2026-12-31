@@ -242,3 +242,28 @@ FROM (
 WHERE ABS(order_revenue - product_revenue) > 0.02
 GROUP BY date
 ```
+
+## 9. Google doesn't record a view on a product's full page
+The shop shows a product in two ways, and only one of them is recorded as a product view (action type 2). From November 2016 to February 2017:
+
+| How a product was opened | Page views | Recorded as a view |
+|---|---|---|
+| Quick view, a popup | 106,998 | 106,998 |
+| Full page, an address that ends in `.axd` | 59,216 | 0 |
+
+**These are product pages.** 712 of the 900 addresses match a product name. The most visited of the others are products too, such as
+"Malibu Sunglasses" and "14 oz Jumbo Ceramic Mug".
+
+**How we found it:** in February, 53,883 of 62,192 visits had no recorded view, but 762 of them still reached the cart, the checkout or a purchase.
+621 of those 762 had opened a full page.
+
+**What it means:** counting only action type 2 makes it look as if fewer people see a product, and as if more of them continue to the cart.
+
+```sql
+-- bigquery
+SELECT REGEXP_CONTAINS(h.page.pagePath, r'\.axd') AS full_page, h.eCommerceAction.action_type, COUNT(*) AS page_views
+FROM `bigquery-public-data.google_analytics_sample.ga_sessions_*`, UNNEST(hits) AS h
+WHERE _TABLE_SUFFIX BETWEEN '20161101' AND '20170228' AND h.type = 'PAGE'
+  AND (REGEXP_CONTAINS(h.page.pagePath, r'\.axd') OR h.eCommerceAction.action_type = '2')
+GROUP BY 1, 2 ORDER BY 3 DESC
+```

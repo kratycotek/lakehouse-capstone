@@ -10,7 +10,7 @@
     "tabOrder": 3100
   },
   "visual": {
-    "visualType": "barChart",
+    "visualType": "clusteredBarChart",
     "query": {
       "queryState": {
         "Category": {
@@ -39,6 +39,55 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
+                      "Entity": "Report"
+                    }
+                  },
+                  "Property": "share of product views"
+                }
+              },
+              "queryRef": "Report.share of product views",
+              "nativeQueryRef": "Share of quick views",
+              "displayName": "Share of quick views"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Report"
+                    }
+                  },
+                  "Property": "share of product sales"
+                }
+              },
+              "queryRef": "Report.share of product sales",
+              "nativeQueryRef": "Share of product sales",
+              "displayName": "Share of product sales"
+            }
+          ]
+        },
+        "Tooltips": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_sessions"
+                    }
+                  },
+                  "Property": "product_views"
+                }
+              },
+              "queryRef": "fct_sessions.product_views",
+              "nativeQueryRef": "Quick views",
+              "displayName": "Quick views"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
                       "Entity": "fct_sessions"
                     }
                   },
@@ -59,10 +108,10 @@
               "Measure": {
                 "Expression": {
                   "SourceRef": {
-                    "Entity": "fct_sessions"
+                    "Entity": "Report"
                   }
                 },
-                "Property": "product_revenue"
+                "Property": "share of product sales"
               }
             },
             "direction": "Descending"
@@ -148,7 +197,32 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "position": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Top'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "labelColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#333333'"
+                    }
+                  }
                 }
               }
             }
@@ -158,28 +232,38 @@
       "dataPoint": [
         {
           "properties": {
-            "defaultColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#1B6A7D'"
-                    }
-                  }
-                }
-              }
-            },
             "fill": {
               "solid": {
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1B6A7D'"
+                      "Value": "'#9CC7CF'"
                     }
                   }
                 }
               }
             }
+          },
+          "selector": {
+            "metadata": "Report.share of product views"
+          }
+        },
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#003B4A'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Report.share of product sales"
           }
         }
       ],
@@ -236,7 +320,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Which categories sell?'"
+                  "Value": "'Which categories get views, and which sell?'"
                 }
               }
             },
@@ -430,7 +514,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Click a category to filter both product tables.'"
+                  "Value": "'A longer views bar means more attention than sales. Click a category to filter both product tables.'"
                 }
               }
             }
@@ -463,7 +547,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Click a category to filter both product tables.'"
+                  "Value": "'A longer views bar means more attention than sales. Click a category to filter both product tables.'"
                 }
               }
             }
@@ -476,7 +560,7 @@
   "filterConfig": {
     "filters": [
       {
-        "name": "has_sales",
+        "name": "has_views_c",
         "field": {
           "Measure": {
             "Expression": {
@@ -484,7 +568,7 @@
                 "Entity": "fct_sessions"
               }
             },
-            "Property": "units_sold"
+            "Property": "product_views"
           }
         },
         "type": "Advanced",
@@ -513,7 +597,7 @@
                               "Source": "m"
                             }
                           },
-                          "Property": "units_sold"
+                          "Property": "product_views"
                         }
                       },
                       "Right": {

@@ -44,6 +44,10 @@ SPLITS = {
     "Device": "'dim_device'[device_category]",
     "Country": "'dim_geography'[country]",
 }
+PLACES = {
+    "Country": "'dim_geography'[country]",
+    "Browser": "'dim_device'[browser]",
+}
 SHOWN = {
     "Revenue": "revenue",
     "Visits": "sessions",
@@ -205,6 +209,7 @@ def report_tables(ossie: OssieFile) -> list[Table]:
         report,
         _period_table(),
         _field_parameter("Split", SPLITS),
+        _field_parameter("Place", PLACES),
         _buttons("Show", SHOWN),
         _buttons("Step", STEPS),
         _buttons("Driver", [driver.name for driver in DRIVERS]),
@@ -460,7 +465,6 @@ def _funnel() -> list[Measure]:
     return [
         _measure("visits at step", f"SWITCH(SELECTEDVALUE(Step[Step]), {values})", "#,0"),
         _measure("visits at step before", f"SWITCH(SELECTEDVALUE(Step[Step]), {earlier})", "#,0"),
-        _measure("share of step before", "DIVIDE([visits at step], [visits at step before])", "0.0%"),
         _measure(
             "fewer than step before",
             "IF(NOT ISBLANK([visits at step before]), [visits at step before] - [visits at step])",
@@ -475,8 +479,8 @@ def _products() -> list[Measure]:
         RETURN IF(SELECTEDVALUE(Gap[Gap], "Never bought") = "Never bought",
             IF([product_views] > 0 && [units_sold] = 0, 1),
             IF([units_sold] > 0 && [product_views] >= {MIN_VIEWS} && [order_lines_per_100_views] < usual / 2, 1))"""
-    title = f"""IF(SELECTEDVALUE(Gap[Gap], "Never bought") = "Never bought", "Viewed, never bought",
-            "Viewed, rarely bought (at least {MIN_VIEWS} views, under half the usual sales per view)")"""
+    title = f"""IF(SELECTEDVALUE(Gap[Gap], "Never bought") = "Never bought", "Viewed, never bought in this period",
+            "Viewed, rarely bought in this period (at least {MIN_VIEWS} views, under half the usual sales per view)")"""
     note = """VAR extra = ROUND([product_revenue] - [revenue], 2)
         RETURN SWITCH(TRUE(),
             ISCROSSFILTERED(dim_product), "Only part of the products is selected. Category doesn't filter visits.",
@@ -485,6 +489,14 @@ def _products() -> list[Measure]:
                 & " that Google repeats when a visit has several orders.")"""
     return [
         _measure("in product gap", gap, "0"),
+        *(
+            _measure(
+                f"share of {label}",
+                f"DIVIDE([{name}], CALCULATE([{name}], ALLSELECTED(dim_product)))",
+                "0.0%",
+            )
+            for label, name in (("product views", "product_views"), ("product sales", "product_revenue"))
+        ),
         _measure("title product gap", title),
         _measure("product revenue note", note),
     ]
@@ -541,7 +553,7 @@ def _headlines() -> list[Measure]:
             dim_device[device_category] & " " & FORMAT([conversion_rate] + 0, "0.00%"), ", ", [conversion_rate], DESC)"""
     funnel = """VAR without_view = [sessions] - [product_view_visits]
         RETURN FORMAT(without_view, "#,0") & " of " & FORMAT([sessions], "#,0") & " visits ("
-            & FORMAT(DIVIDE(without_view, [sessions]), "0%") & ") have no recorded product view." """
+            & FORMAT(DIVIDE(without_view, [sessions]), "0%") & ") didn't open a product." """
     products = """VAR best = TOPN(1, VALUES(dim_product[product_category]), [product_revenue], DESC)
         VAR sold = MAXX(best, [product_revenue])
         RETURN IF(sold > 0, MAXX(best, dim_product[product_category]) & " sells the most: " & FORMAT(sold, "$#,0") & ", or "

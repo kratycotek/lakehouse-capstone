@@ -3,7 +3,8 @@ with hit_summary as (
     select
         session_key,
         arg_min({{ page_key() }}, hit_number) filter (is_entrance) as landing_page_key,
-        bool_or(action_type = '2') as has_product_view,
+        -- Google records a view only in the quick view. The full page of a product ends in .axd (decision 19).
+        bool_or(action_type = '2' or page_path like '%.axd%') as has_product_view,
         bool_or(action_type = '3') as has_add_to_cart,
         bool_or(action_type = '5') as has_checkout
     from {{ ref('slv_hits') }}

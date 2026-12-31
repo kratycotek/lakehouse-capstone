@@ -27,8 +27,8 @@
                 }
               },
               "queryRef": "fct_sessions.product_views",
-              "nativeQueryRef": "Product page views",
-              "displayName": "Product page views"
+              "nativeQueryRef": "Quick views of products",
+              "displayName": "Quick views of products"
             }
           ]
         }
@@ -576,7 +576,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Product page views'"
+                  "Value": "'Quick views of products'"
                 }
               }
             },
@@ -770,7 +770,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Times a product page was opened.'"
+                  "Value": "'Times a product was opened in the quick view. Google doesn''t record views on a product''s full page.'"
                 }
               }
             }
@@ -803,7 +803,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Times a product page was opened.'"
+                  "Value": "'Times a product was opened in the quick view. Google doesn''t record views on a product''s full page.'"
                 }
               }
             }

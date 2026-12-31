@@ -42,8 +42,8 @@
                 }
               },
               "queryRef": "fct_sessions.product_views",
-              "nativeQueryRef": "Page views",
-              "displayName": "Page views"
+              "nativeQueryRef": "Quick views",
+              "displayName": "Quick views"
             },
             {
               "field": {
@@ -102,8 +102,8 @@
                 }
               },
               "queryRef": "fct_sessions.order_lines_per_100_views",
-              "nativeQueryRef": "Order lines per 100 views",
-              "displayName": "Order lines per 100 views"
+              "nativeQueryRef": "Order lines per 100 quick views",
+              "displayName": "Order lines per 100 quick views"
             }
           ]
         }
@@ -644,7 +644,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Order lines per 100 views is Order lines / Page views x 100. It can be above 100, because many products are bought without a recorded page view.'"
+                  "Value": "'Order lines / Quick views x 100. It can be above 100, because Google doesn''t record views on the full product page.'"
                 }
               }
             }
@@ -677,7 +677,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Order lines per 100 views is Order lines / Page views x 100. It can be above 100, because many products are bought without a recorded page view.'"
+                  "Value": "'Order lines / Quick views x 100. It can be above 100, because Google doesn''t record views on the full product page.'"
                 }
               }
             }

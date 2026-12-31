@@ -59,7 +59,7 @@ datasets:
       - name: has_product_view
         expression: {sql: has_product_view}
         datatype: Boolean
-        description: "The visit opened a product page."
+        description: "The visit opened a product, in the quick view or on its full page."
       - name: has_add_to_cart
         expression: {sql: has_add_to_cart}
         datatype: Boolean
@@ -228,7 +228,7 @@ datasets:
       - name: product_views
         expression: {sql: product_views}
         datatype: Integer
-        description: "Times the product page was opened."
+        description: "Times the product was opened in the quick view."
         extended_metadata: {hidden: true}
       - name: add_to_carts
         expression: {sql: add_to_carts}
@@ -392,7 +392,7 @@ metrics:
 
   # The funnel counts every step a visit reached, even if it skipped an earlier one. Decision 19.
   - name: product_view_visits
-    description: Visits that opened a product page.
+    description: Visits that opened a product, in the quick view or on its full page.
     ai_context: {synonyms: [viewed a product]}
     extended_metadata: {group_labels: [Funnel]}
     nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0'}}]
@@ -436,7 +436,7 @@ metrics:
           expression: CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_purchase] = TRUE()))
 
   - name: view_to_cart_rate
-    description: Visits with an add to cart, per visit that opened a product page. Can be above 100% in small groups, because visits can skip a step.
+    description: Visits with an add to cart, per visit that opened a product. Can be above 100% in small groups, because visits can skip a step.
     ai_context: {synonyms: [add to cart rate]}
     extended_metadata: {group_labels: [Funnel]}
     nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '0.0%'}}]
@@ -480,7 +480,7 @@ metrics:
           expression: DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE()), KEEPFILTERS(fct_sessions[has_purchase] = FALSE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE())))
 
   - name: product_views
-    description: Times a product page was opened. One visit can open several.
+    description: Times a product was opened in the quick view. Google doesn't record views on a product's full page, so the real number is higher.
     ai_context: {synonyms: [product page views]}
     extended_metadata: {group_labels: [Products]}
     nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0'}}]
@@ -508,7 +508,7 @@ metrics:
     expression: {sql: SUM(agg_product_daily.purchase_lines)}
 
   - name: order_lines_per_100_views
-    description: Order lines per 100 product page views. Not a conversion rate, because many products are bought without a recorded page view. Compare by dim_product.parent_sku or product_page, never by product_sku.
+    description: Order lines per 100 quick views. Not a conversion rate, because views on a product's full page aren't recorded. Compare by dim_product.parent_sku or product_page, never by product_sku.
     ai_context: {synonyms: [sales per view]}
     extended_metadata: {group_labels: [Products]}
     nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0.0'}}]

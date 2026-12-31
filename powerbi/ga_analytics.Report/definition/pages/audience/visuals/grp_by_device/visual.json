@@ -1,0 +1,17 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "grp_by_device",
+  "position": {
+    "x": 928.0,
+    "y": 0,
+    "z": 2900,
+    "height": 542,
+    "width": 912.0,
+    "tabOrder": 2900
+  },
+  "visualGroup": {
+    "displayName": "By country or browser and device",
+    "groupMode": "ScaleMode"
+  },
+  "parentGroupName": "grp_places"
+}

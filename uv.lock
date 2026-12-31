@@ -1259,6 +1259,7 @@ wheels = [
 name = "lakehouse"
 version = "0.1.0"
 source = { editable = "." }
+default-groups = ["dev", "powerbi"]
 dependencies = [
     { name = "dbt-core" },
     { name = "dbt-duckdb" },

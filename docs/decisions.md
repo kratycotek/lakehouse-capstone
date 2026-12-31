@@ -191,8 +191,14 @@ if it skipped an earlier one. Purchase means that the visit has an order, the sa
 
 **Example:** a visitor opens a product, adds it to the cart and leaves. The visit counts for view and cart.
 
-**Why:** 669 of 3,719 buying visits have no product view. If every earlier step were required, the funnel would lose at least 18%
+**Why:** 669 of 3,719 buying visits have no recorded product view (action type 2). If every earlier step were required, the funnel would lose at least 18%
 of the buyers and disagree with conversion.
+
+**What counts as a product view (changed on 31 December 2026):** opening a product in the quick view, or on its full page. The guide's rule, action
+type 2, covers only the quick view: Google never recorded a view on a full page ([data-findings.md](data-findings.md), finding 9). In February this
+raises the visits that saw a product from 13.4% to 21.6%.
+
+**Not changed:** `product_views` per product still counts only quick views, because a full page has no SKU of its own. The report says so.
 
 ## 20. A visit without a landing page gets the "Unknown" page
 **Decision:** the landing page is the page of the hit that Google marked as the entrance. If there is none, the visit links to an
@@ -380,6 +386,19 @@ agent says so.
 
 **Not to be confused with** a question about an earlier period. "Revenue in December" is a filter on the date and needs no old version.
 
+## 30. Every pull request compares the SQL and DAX of each metric
+**Decision:** CI turns the DAX back into SQL with the Ossie converter, and runs both formulas on the same test rows. They must give the same
+number for all metrics. If the converter can't translate a formula exactly, the check fails as well.
+
+**Example:** the DAX for cart abandonment was once `1 - DIVIDE(...)`. Without any carts it gave 100%, while SQL gave nothing. Two formulas
+can look the same and still differ in such a case, so the test rows include a group without carts and one without views.
+
+**Why not a real DAX engine:** it only exists inside Power BI, and GitHub can't run that. The guide allows for this.
+
+**What it doesn't check:** the comparisons, titles and colors in `semantic/report_model.py`. Those need Power BI.
+
+CI also runs all tests, lint and type checks, and fails if the Power BI model in Git doesn't match the Ossie file.
+
 # Differences from the project guide
 Bronze loading all 15 columns is explained in decision 2.
 
@@ -389,6 +408,7 @@ Bronze loading all 15 columns is explained in decision 2.
 | `transform` runs when bronze changes | It also runs every hour | SQL changes and failed days are picked up without anyone starting a run |
 | Silver removes duplicates | A duplicate key fails that day | A duplicate means that something went wrong, so we want to see it |
 | Code in `ingestion/` | Code in `airflow/dags/lakehouse/` | Airflow can import it directly, and bronze and silver share the same connections |
+| A product view is action type 2 | A product's full page counts too | Decision 19 |
 | The agent queries gold | It reads `serving`, the checked copy of gold, and gold itself only for older versions | Decisions 25 and 29 |
 | An open-source model through Groq or Ollama, and a React page | Claude, and one HTML page | Decision 27 |
 

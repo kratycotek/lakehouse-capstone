@@ -66,7 +66,7 @@ models:
       - name: revenue_usd
         description: Google's session total, the official revenue (decision 10).
       - name: has_product_view
-        description: Opened a product page.
+        description: Opened a product, in the quick view or on its full page (decision 19).
       - name: has_add_to_cart
         description: Added a product to the cart.
       - name: has_checkout

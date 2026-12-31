@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "choose_minimum",
   "position": {
-    "x": 801.3,
+    "x": 562.0,
     "y": 6,
     "z": 2800,
     "height": 42,
-    "width": 370,
+    "width": 300,
     "tabOrder": 2800
   },
   "visual": {
@@ -381,7 +381,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Changes only this table: the fewest visits a country needs.'"
+                  "Value": "'Changes both tables: the fewest visits a row needs. In the right table, each device needs them too.'"
                 }
               }
             },
@@ -575,7 +575,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Changes only this table: the fewest visits a country needs.'"
+                  "Value": "'Changes both tables: the fewest visits a row needs. In the right table, each device needs them too.'"
                 }
               }
             }
@@ -608,7 +608,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Changes only this table: the fewest visits a country needs.'"
+                  "Value": "'Changes both tables: the fewest visits a row needs. In the right table, each device needs them too.'"
                 }
               }
             }
