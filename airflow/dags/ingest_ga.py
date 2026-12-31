@@ -6,12 +6,15 @@ from airflow.sdk import Asset, dag, task
 
 from lakehouse.alerts import log_failure
 from lakehouse.bronze import load_day
+from lakehouse.period import chosen_period
+
+PERIOD = chosen_period()
 
 
 @dag(
     schedule="@daily",
-    start_date=dt.datetime(2016, 11, 1, tzinfo=dt.UTC),
-    end_date=dt.datetime(2017, 2, 28, tzinfo=dt.UTC),
+    start_date=dt.datetime.combine(PERIOD.first, dt.time(), dt.UTC),
+    end_date=dt.datetime.combine(PERIOD.last, dt.time(), dt.UTC),
     catchup=False,  # past days are loaded by "make backfill", which pauses transform meanwhile
     default_args={"on_failure_callback": log_failure},  # applies to every task in this DAG
 )

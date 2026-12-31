@@ -99,3 +99,13 @@ def test_nothing_is_deleted_if_a_needed_file_is_not_found(catalog, monkeypatch):
         maintenance.clean_bronze(MUCH_LATER)
     monkeypatch.undo()
     assert set(real(catalog.load_table(load.SESSIONS))[0]) == files
+
+
+def test_a_table_without_any_row_yet_can_be_cleaned(monkeypatch, tmp_path):
+    empty = SqlCatalog("test", uri=f"sqlite:///{tmp_path}/c.db", warehouse=f"file://{tmp_path}")
+    monkeypatch.setattr(load, "extract_day", lambda day: pa.table({"date": pa.array([], pa.string())}))
+    monkeypatch.setattr(load, "count_source_rows", lambda day: 0)
+    for module in (load, maintenance):
+        monkeypatch.setattr(module, "get_catalog", lambda: empty)
+    load.load_day(DAYS[0])
+    assert maintenance.merge_bronze()[load.SESSIONS] == {"files_before": 0, "files_after": 0, "rows": 0}

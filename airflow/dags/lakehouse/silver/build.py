@@ -13,6 +13,7 @@ import duckdb
 from lakehouse import control, dbt
 from lakehouse.fingerprint import rules_version
 from lakehouse.lake import add_new_columns, connect, has_other_types
+from lakehouse.period import Period, chosen_period
 
 log = logging.getLogger(__name__)
 
@@ -38,10 +39,12 @@ def find_days(run_id: str) -> dict | None:
     """
     con = connect()
     control.ensure_table(con, "silver")
+    control.ensure_build_log(con, "silver")
     models = dbt.compile_models("silver")
     if set(models) != set(TABLES):  # otherwise a new model would be built but never published
         raise RuntimeError(f"TABLES in build.py doesn't match the silver models in dbt: {sorted(models)}")
     version = rules_version(models)
+    remove_days_outside(con, chosen_period(), run_id)
     batches = control.bronze_batches(con)
     wanted = {day: (batch, version) for day, batch in batches.items()}
     new, changed = control.days_to_build(wanted, control.last_published(con, "silver"))
@@ -53,10 +56,34 @@ def find_days(run_id: str) -> dict | None:
     return {"run_id": run_id, "version": version, "batches": {str(day): batches[day] for day in days}}
 
 
+def remove_days_outside(con: duckdb.DuckDBPyConnection, period: Period, run_id: str) -> None:
+    """After a change of the period, forget the days that are no longer in it. Bronze keeps them."""
+    published = control.last_published(con, "silver")
+    outside = {day: version for day, version in published.items() if day not in period}
+    if not outside:
+        return
+    con.begin()
+    try:
+        for table in TABLES:
+            con.execute(
+                f"DELETE FROM silver.ga.{table} WHERE session_date NOT BETWEEN ? AND ?",
+                [period.first, period.last],
+            )
+        for day, version in outside.items():
+            control.record(con, "silver", day, version, "removed", 0, run_id)
+        con.commit()
+    except Exception:
+        con.rollback()
+        raise
+    log.info("Removed %s day(s) outside the period %s", len(outside), period)
+
+
 def build_table(plan: dict, table: str) -> None:
     """Build and test one table in silver.candidates, for all days in the plan."""
+    control.start_build(connect(), "silver", [table], plan["run_id"])
     if problems := build_candidates(_days(plan), table):
         raise RuntimeError(f"{table} failed: {'; '.join(problems)}")
+    control.log_build(connect(), "silver", table, plan["run_id"])
 
 
 def build_candidates(days: list[dt.date], table: str | None = None) -> list[str]:
@@ -80,6 +107,7 @@ def publish_days(plan: dict, all_tables_passed: bool) -> None:
     run = Run(con, batches, plan["version"], plan["run_id"])
     previous = control.last_published(con, "silver")
     if all_tables_passed:
+        control.check_builds(con, "silver", TABLES, run.run_id)
         publish(run, list(batches))
         return
     try:
@@ -108,8 +136,11 @@ def _days(plan: dict) -> list[dt.date]:
 
 def publish_good_days(run: Run, days: list[dt.date]) -> None:
     """Build and publish these days. If a check fails, split them in half until the bad days stand alone."""
+    control.start_build(run.con, "silver", TABLES, run.run_id)
     problems = build_candidates(days)
     if not problems:
+        for table in TABLES:
+            control.log_build(run.con, "silver", table, run.run_id)
         publish(run, days)
         return
     if len(days) > 1:
@@ -125,9 +156,27 @@ def publish_good_days(run: Run, days: list[dt.date]) -> None:
         raise RuntimeError(f"Stopped: {_failure_message(run.failed)}. This looks like a mistake in the SQL.")
 
 
+def check_batches(run: Run, days: list[dt.date]) -> None:
+    """Fail if a table was built from another bronze load than planned: bronze can change while silver is built."""
+    planned = {(day, run.batches[day]) for day in days}
+    for table in TABLES:
+        found = set(
+            run.con.execute(
+                f"SELECT DISTINCT session_date, bronze_batch_id FROM silver.candidates.{table}"
+            ).fetchall()
+        )
+        missing = planned - found if table == TABLES[0] else set()  # a day can be without hits or products
+        if other := (found - planned) | missing:
+            days_changed = sorted({str(day) for day, _ in other})
+            raise RuntimeError(
+                f"{table} doesn't have the planned bronze loads of {days_changed}. The next run builds them again."
+            )
+
+
 def publish(run: Run, days: list[dt.date]) -> None:
     """Replace these days in all three tables and record it, as one transaction: everything or nothing."""
     con = run.con
+    check_batches(run, days)
     these_days = "session_date IN (" + ", ".join(f"DATE '{day}'" for day in days) + ")"
     con.begin()
     try:

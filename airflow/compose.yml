@@ -25,6 +25,8 @@ x-airflow: &airflow
     DBT_TARGET_PATH: /tmp/dbt/target
     DBT_LOG_PATH: /tmp/dbt/logs
     SEMANTIC_DIR: /opt/semantic
+    FIRST_DAY: ${FIRST_DAY:-2016-11-01} # the period that the project covers
+    LAST_DAY: ${LAST_DAY:-2017-02-28}
     DUCKLAKE_DB_PASSWORD: ${DUCKLAKE_DB_PASSWORD}
     SILO_PIPELINE_PASSWORD: ${SILO_PIPELINE_PASSWORD}
   volumes:

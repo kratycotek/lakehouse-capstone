@@ -88,11 +88,13 @@ def with_small_blocks(table: Table) -> Table:
 
 
 def count_files(table: Table) -> int:
-    return int(table.current_snapshot().summary["total-data-files"])
+    snapshot = table.current_snapshot()  # none before the first row is written
+    return int(snapshot.summary["total-data-files"]) if snapshot else 0
 
 
 def count_rows(table: Table) -> int:
-    return int(table.current_snapshot().summary["total-records"])
+    snapshot = table.current_snapshot()
+    return int(snapshot.summary["total-records"]) if snapshot else 0
 
 
 def expire_bronze(now: dt.datetime) -> dict:

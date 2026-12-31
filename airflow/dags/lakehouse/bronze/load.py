@@ -55,21 +55,33 @@ def count_day(table: Table, day: dt.date) -> int:
 
 
 def load_day(day: dt.date) -> int:
-    """Load one day into bronze, check it against BigQuery and return the number of rows stored."""
+    """Load one day into bronze, checked against BigQuery, and return the number of rows stored.
+
+    The check comes before the write. The hourly transform reads whatever is in bronze, so a bad day may never get in.
+    """
     batch_id = uuid.uuid4().hex
     data = to_bronze(extract_day(day), day, batch_id)
+    source_rows = count_source_rows(day)
 
     catalog = get_catalog()
     catalog.create_namespace_if_not_exists(NAMESPACE)
     table = ensure_sessions_table(catalog, data.schema)
 
+    if data.num_rows != source_rows:
+        record_audit(catalog, batch_id, day, source_rows, data.num_rows, 0)
+        raise RuntimeError(
+            f"{day}: BigQuery has {source_rows} rows but {data.num_rows} arrived. Bronze was not changed."
+        )
+    if wrong := set(data["date"].unique().to_pylist()) - {day}:
+        record_audit(catalog, batch_id, day, source_rows, data.num_rows, 0)
+        raise RuntimeError(f"{day}: rows of other days arrived: {sorted(wrong)}. Bronze was not changed.")
+
     # Design decision: a day with no rows is not an error, and it never deletes rows already stored.
     if data.num_rows > 0:
         replace_day(table, data, day)
 
-    source_rows = count_source_rows(day)
     loaded_rows = count_day(table, day)
-    record_audit(catalog, batch_id, day, source_rows, loaded_rows)
+    record_audit(catalog, batch_id, day, source_rows, data.num_rows, loaded_rows)
     if source_rows != loaded_rows:
         raise RuntimeError(f"{day}: BigQuery has {source_rows} rows but bronze has {loaded_rows}")
     return loaded_rows

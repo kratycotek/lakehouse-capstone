@@ -7,6 +7,7 @@ import pytest
 
 from lakehouse import control, dbt
 from lakehouse.fingerprint import rules_version
+from lakehouse.period import Period
 from lakehouse.silver import build
 
 DAYS = [dt.date(2016, 12, d) for d in (1, 2, 3, 4)]
@@ -41,7 +42,7 @@ def run(monkeypatch):
     """Silver in memory. Days listed in run.bad fail their checks."""
     con = duckdb.connect()
     con.execute("ATTACH ':memory:' AS silver")
-    con.execute("CREATE SCHEMA silver.candidates")
+    control.ensure_build_log(con, "silver")
     control.ensure_table(con, "silver")
     run = build.Run(con, dict.fromkeys(DAYS, "batch1"), "v1", "run1")
     run.bad = set()
@@ -49,10 +50,11 @@ def run(monkeypatch):
 
     def fake_dbt(days):
         for table in build.TABLES:
-            values = ", ".join(f"(DATE '{day}')" for day in days)
+            values = ", ".join(f"(DATE '{day}', '{run.batches[day]}')" for day in days)
             con.execute(
                 f"CREATE OR REPLACE TABLE silver.candidates.{table} AS "
-                f"SELECT session_date, '{run.version}' AS built_with {run.extra} FROM (VALUES {values}) v(session_date)"
+                f"SELECT session_date, bronze_batch_id, '{run.version}' AS built_with {run.extra} "
+                f"FROM (VALUES {values}) v(session_date, bronze_batch_id)"
             )
         return ["a test failed"] if run.bad & set(days) else []
 
@@ -192,3 +194,36 @@ def test_the_warning_is_logged_when_it_stops_early(run, monkeypatch, caplog):
     with pytest.raises(RuntimeError, match="mistake in the SQL"):
         build.publish_days(plan, all_tables_passed=False)
     assert caplog.text.count("still shows its previous version") == build.MAX_BAD_DAYS
+
+
+def test_a_changed_period_removes_the_days_outside_it_and_can_be_undone(run):
+    build.publish_good_days(run, DAYS)
+    from_the_second = Period(DAYS[1], DAYS[-1])
+    build.remove_days_outside(run.con, from_the_second, "run2")
+    assert sorted(silver(run)) == DAYS[1:]
+    assert control.last_published(run.con, "silver").keys() == set(DAYS[1:])
+    build.remove_days_outside(run.con, from_the_second, "run3")  # nothing left to remove
+    assert to_build(run) == ([DAYS[0]], [])  # back in the period: built again, without a new download
+
+
+def test_a_crash_while_removing_days_changes_nothing(run, monkeypatch):
+    build.publish_good_days(run, DAYS)
+
+    def crash(*_):
+        raise RuntimeError("stopped")
+
+    monkeypatch.setattr(control, "record", crash)
+    with pytest.raises(RuntimeError, match="stopped"):
+        build.remove_days_outside(run.con, Period(DAYS[1], DAYS[-1]), "run2")
+    assert sorted(silver(run)) == DAYS
+
+
+def test_a_day_outside_the_period_in_bronze_is_ignored():
+    """One day of an earlier year must not look like the start of a very long gap."""
+    con = duckdb.connect()
+    con.execute("ATTACH ':memory:' AS bronze")
+    con.execute("CREATE SCHEMA bronze.ga")
+    con.execute(
+        "CREATE TABLE bronze.ga.sessions AS SELECT * FROM (VALUES (DATE '2015-12-31', 'a'), ('2016-12-01', 'b')) v(date, _batch_id)"
+    )
+    assert control.bronze_batches(con) == {dt.date(2016, 12, 1): "b"}
