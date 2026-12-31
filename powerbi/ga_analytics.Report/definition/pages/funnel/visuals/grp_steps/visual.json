@@ -2,16 +2,15 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "grp_steps",
   "position": {
-    "x": 0.0,
-    "y": 352,
-    "z": 2800,
+    "x": 40.0,
+    "y": 548,
+    "z": 2900,
     "height": 482,
-    "width": 1221.3,
-    "tabOrder": 2800
+    "width": 1840.0,
+    "tabOrder": 2900
   },
   "visualGroup": {
-    "displayName": "Visits at each step",
+    "displayName": "Who drops out where",
     "groupMode": "ScaleMode"
-  },
-  "parentGroupName": "grp_funnel"
+  }
 }

@@ -70,7 +70,7 @@ table fct_sessions
 		isHidden
 		lineageTag: f5a3f514-3915-5ba2-95eb-12ec51af2fc9
 
-	/// The visit opened a product page.
+	/// The visit opened a product, in the quick view or on its full page.
 	column has_product_view
 		sourceColumn: has_product_view
 		dataType: boolean
@@ -178,7 +178,7 @@ table fct_sessions
 
 		annotation OssieAIContext = {"synonyms": ["bounces"]}
 
-	/// Visits that opened a product page.
+	/// Visits that opened a product, in the quick view or on its full page.
 	measure product_view_visits = CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_product_view] = TRUE()))
 		formatString: #,0
 		displayFolder: Funnel
@@ -210,7 +210,7 @@ table fct_sessions
 
 		annotation OssieAIContext = {"synonyms": ["buying visits"]}
 
-	/// Visits with an add to cart, per visit that opened a product page. Can be above 100% in small groups, because visits can skip a step.
+	/// Visits with an add to cart, per visit that opened a product. Can be above 100% in small groups, because visits can skip a step.
 	measure view_to_cart_rate = DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_product_view] = TRUE())))
 		formatString: 0.0%
 		displayFolder: Funnel
@@ -242,7 +242,7 @@ table fct_sessions
 
 		annotation OssieAIContext = {"synonyms": ["abandonment"]}
 
-	/// Times a product page was opened. One visit can open several.
+	/// Times a product was opened in the quick view. Google doesn't record views on a product's full page, so the real number is higher.
 	measure product_views = SUM('agg_product_daily'[product_views])
 		formatString: #,0
 		displayFolder: Products
@@ -290,7 +290,7 @@ table fct_sessions
 
 		annotation OssieAIContext = {"synonyms": ["products ordered"]}
 
-	/// Order lines per 100 product page views. Not a conversion rate, because many products are bought without a recorded page view. Compare by dim_product.parent_sku or product_page, never by product_sku.
+	/// Order lines per 100 quick views. Not a conversion rate, because views on a product's full page aren't recorded. Compare by dim_product.parent_sku or product_page, never by product_sku.
 	measure order_lines_per_100_views = DIVIDE(100 * SUM(agg_product_daily[purchase_lines]), SUM(agg_product_daily[product_views]))
 		formatString: #,0.0
 		displayFolder: Products

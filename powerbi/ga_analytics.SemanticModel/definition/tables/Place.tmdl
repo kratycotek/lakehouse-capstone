@@ -1,0 +1,38 @@
+table Place
+	lineageTag: a5076445-1363-5516-b385-b30de996af4f
+
+	column Place
+		dataType: string
+		sourceColumn: [Value1]
+		summarizeBy: none
+		sortByColumn: 'Place Order'
+		lineageTag: 17f889bf-7ae0-5d01-9e98-ce4fcc837eda
+
+		relatedColumnDetails
+			groupByColumn: 'Place Fields'
+
+	column 'Place Fields'
+		dataType: string
+		sourceColumn: [Value2]
+		summarizeBy: none
+		isHidden
+		sortByColumn: 'Place Order'
+		lineageTag: 36b682cd-ca5d-5b3c-a36e-fcbedb04a385
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+	column 'Place Order'
+		dataType: int64
+		sourceColumn: [Value3]
+		summarizeBy: none
+		isHidden
+		lineageTag: df2c9117-dc8c-5cb8-9df6-5cd355182d19
+
+	partition Place = calculated
+		mode: import
+		source =
+				{("Country", NAMEOF('dim_geography'[country]), 0), ("Browser", NAMEOF('dim_device'[browser]), 1)}

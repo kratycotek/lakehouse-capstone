@@ -4,10 +4,10 @@
   "position": {
     "x": 0.0,
     "y": 0,
-    "z": 2800,
+    "z": 2900,
     "height": 482,
-    "width": 1221.3,
-    "tabOrder": 2800
+    "width": 1840.0,
+    "tabOrder": 2900
   },
   "visual": {
     "visualType": "pivotTable",
@@ -125,6 +125,66 @@
               "queryRef": "fct_sessions.purchase_visits",
               "nativeQueryRef": "Purchase",
               "displayName": "Purchase"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_sessions"
+                    }
+                  },
+                  "Property": "view_to_cart_rate"
+                }
+              },
+              "queryRef": "fct_sessions.view_to_cart_rate",
+              "nativeQueryRef": "View to cart",
+              "displayName": "View to cart"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_sessions"
+                    }
+                  },
+                  "Property": "cart_to_checkout_rate"
+                }
+              },
+              "queryRef": "fct_sessions.cart_to_checkout_rate",
+              "nativeQueryRef": "Cart to checkout",
+              "displayName": "Cart to checkout"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_sessions"
+                    }
+                  },
+                  "Property": "checkout_to_purchase_rate"
+                }
+              },
+              "queryRef": "fct_sessions.checkout_to_purchase_rate",
+              "nativeQueryRef": "Checkout to purchase",
+              "displayName": "Checkout to purchase"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_sessions"
+                    }
+                  },
+                  "Property": "lost_cart_visits"
+                }
+              },
+              "queryRef": "fct_sessions.lost_cart_visits",
+              "nativeQueryRef": "Carts without order",
+              "displayName": "Carts without order"
             }
           ]
         }
@@ -447,7 +507,119 @@
             }
           },
           "selector": {
-            "metadata": "fct_sessions.sessions"
+            "metadata": "fct_sessions.view_to_cart_rate"
+          }
+        },
+        {
+          "properties": {
+            "dataBars": {
+              "positiveColor": {
+                "solid": {
+                  "color": {
+                    "expr": {
+                      "Literal": {
+                        "Value": "'#B9D7DD'"
+                      }
+                    }
+                  }
+                }
+              },
+              "negativeColor": {
+                "solid": {
+                  "color": {
+                    "expr": {
+                      "Literal": {
+                        "Value": "'#E9B9B9'"
+                      }
+                    }
+                  }
+                }
+              },
+              "axisColor": {
+                "solid": {
+                  "color": {
+                    "expr": {
+                      "Literal": {
+                        "Value": "'#FFFFFF'"
+                      }
+                    }
+                  }
+                }
+              },
+              "reverseDirection": {
+                "expr": {
+                  "Literal": {
+                    "Value": "false"
+                  }
+                }
+              },
+              "hideText": {
+                "expr": {
+                  "Literal": {
+                    "Value": "false"
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fct_sessions.cart_to_checkout_rate"
+          }
+        },
+        {
+          "properties": {
+            "dataBars": {
+              "positiveColor": {
+                "solid": {
+                  "color": {
+                    "expr": {
+                      "Literal": {
+                        "Value": "'#B9D7DD'"
+                      }
+                    }
+                  }
+                }
+              },
+              "negativeColor": {
+                "solid": {
+                  "color": {
+                    "expr": {
+                      "Literal": {
+                        "Value": "'#E9B9B9'"
+                      }
+                    }
+                  }
+                }
+              },
+              "axisColor": {
+                "solid": {
+                  "color": {
+                    "expr": {
+                      "Literal": {
+                        "Value": "'#FFFFFF'"
+                      }
+                    }
+                  }
+                }
+              },
+              "reverseDirection": {
+                "expr": {
+                  "Literal": {
+                    "Value": "false"
+                  }
+                }
+              },
+              "hideText": {
+                "expr": {
+                  "Literal": {
+                    "Value": "false"
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fct_sessions.checkout_to_purchase_rate"
           }
         }
       ],
@@ -524,7 +696,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Visits at each step'"
+                  "Value": "'Who drops out where?'"
                 }
               }
             },
@@ -718,7 +890,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Read a row from left to right to see where a channel, device or country loses its visits.'"
+                  "Value": "'The bars show how many visits reach the next step: a short bar is a big loss. Small groups can jump around, so look at the number of visits too.'"
                 }
               }
             }
@@ -751,7 +923,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Read a row from left to right to see where a channel, device or country loses its visits.'"
+                  "Value": "'The bars show how many visits reach the next step: a short bar is a big loss. Small groups can jump around, so look at the number of visits too.'"
                 }
               }
             }

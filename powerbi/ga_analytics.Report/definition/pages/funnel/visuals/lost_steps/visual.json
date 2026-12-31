@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
-  "name": "browsers",
+  "name": "lost_steps",
   "position": {
-    "x": 1237.3,
+    "x": 773.3,
     "y": 0,
-    "z": 2900,
-    "height": 542,
-    "width": 602.7,
-    "tabOrder": 2900
+    "z": 2600,
+    "height": 336,
+    "width": 448.0,
+    "tabOrder": 2600
   },
   "visual": {
     "visualType": "tableEx",
@@ -20,60 +20,30 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "dim_device"
+                      "Entity": "Step"
                     }
                   },
-                  "Property": "browser"
+                  "Property": "Step"
                 }
               },
-              "queryRef": "dim_device.browser",
-              "nativeQueryRef": "Browser",
-              "displayName": "Browser"
+              "queryRef": "Step.Step",
+              "nativeQueryRef": "Step",
+              "displayName": "Step"
             },
             {
               "field": {
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "fct_sessions"
+                      "Entity": "Report"
                     }
                   },
-                  "Property": "sessions"
+                  "Property": "fewer than step before"
                 }
               },
-              "queryRef": "fct_sessions.sessions",
-              "nativeQueryRef": "Visits",
-              "displayName": "Visits"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "fct_sessions"
-                    }
-                  },
-                  "Property": "bounce_rate"
-                }
-              },
-              "queryRef": "fct_sessions.bounce_rate",
-              "nativeQueryRef": "Bounce rate",
-              "displayName": "Bounce rate"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "fct_sessions"
-                    }
-                  },
-                  "Property": "conversion_rate"
-                }
-              },
-              "queryRef": "fct_sessions.conversion_rate",
-              "nativeQueryRef": "Conversion rate",
-              "displayName": "Conversion rate"
+              "queryRef": "Report.fewer than step before",
+              "nativeQueryRef": "Visits lost before it",
+              "displayName": "Visits lost before it"
             }
           ]
         }
@@ -82,16 +52,16 @@
         "sort": [
           {
             "field": {
-              "Measure": {
+              "Column": {
                 "Expression": {
                   "SourceRef": {
-                    "Entity": "fct_sessions"
+                    "Entity": "Step"
                   }
                 },
-                "Property": "sessions"
+                "Property": "Step"
               }
             },
-            "direction": "Descending"
+            "direction": "Ascending"
           }
         ]
       }
@@ -286,7 +256,7 @@
             "rowPadding": {
               "expr": {
                 "Literal": {
-                  "Value": "4D"
+                  "Value": "14D"
                 }
               }
             }
@@ -299,7 +269,7 @@
             "totals": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
             },
@@ -396,7 +366,7 @@
             }
           },
           "selector": {
-            "metadata": "fct_sessions.sessions"
+            "metadata": "Report.fewer than step before"
           }
         }
       ]
@@ -415,7 +385,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Browsers'"
+                  "Value": "'Visits lost before each step'"
                 }
               }
             },
@@ -609,7 +579,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'All browsers, also those with few visits.'"
+                  "Value": "'Product view starts from all visits. In small groups a step can have more visits than the one before.'"
                 }
               }
             }
@@ -642,7 +612,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'All browsers, also those with few visits.'"
+                  "Value": "'Product view starts from all visits. In small groups a step can have more visits than the one before.'"
                 }
               }
             }
@@ -655,26 +625,26 @@
   "filterConfig": {
     "filters": [
       {
-        "name": "has_visits_br",
+        "name": "lost_only",
         "field": {
-          "Measure": {
+          "Column": {
             "Expression": {
               "SourceRef": {
-                "Entity": "fct_sessions"
+                "Entity": "Step"
               }
             },
-            "Property": "sessions"
+            "Property": "Step"
           }
         },
-        "type": "Advanced",
+        "type": "Categorical",
         "howCreated": "User",
         "isHiddenInViewMode": true,
         "filter": {
           "Version": 2,
           "From": [
             {
-              "Name": "m",
-              "Entity": "fct_sessions",
+              "Name": "t",
+              "Entity": "Step",
               "Type": 0
             }
           ],
@@ -683,23 +653,28 @@
               "Condition": {
                 "Not": {
                   "Expression": {
-                    "Comparison": {
-                      "ComparisonKind": 0,
-                      "Left": {
-                        "Measure": {
-                          "Expression": {
-                            "SourceRef": {
-                              "Source": "m"
+                    "In": {
+                      "Expressions": [
+                        {
+                          "Column": {
+                            "Expression": {
+                              "SourceRef": {
+                                "Source": "t"
+                              }
+                            },
+                            "Property": "Step"
+                          }
+                        }
+                      ],
+                      "Values": [
+                        [
+                          {
+                            "Literal": {
+                              "Value": "'All visits'"
                             }
-                          },
-                          "Property": "sessions"
-                        }
-                      },
-                      "Right": {
-                        "Literal": {
-                          "Value": "null"
-                        }
-                      }
+                          }
+                        ]
+                      ]
                     }
                   }
                 }
@@ -710,5 +685,5 @@
       }
     ]
   },
-  "parentGroupName": "grp_places"
+  "parentGroupName": "grp_funnel"
 }

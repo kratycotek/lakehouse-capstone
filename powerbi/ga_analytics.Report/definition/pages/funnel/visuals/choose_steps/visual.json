@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "choose_steps",
   "position": {
-    "x": 831.3,
+    "x": 1450.0,
     "y": 6,
-    "z": 2900,
+    "z": 3000,
     "height": 42,
     "width": 340,
-    "tabOrder": 2900
+    "tabOrder": 3000
   },
   "visual": {
     "visualType": "advancedSlicerVisual",
@@ -381,7 +381,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Changes only this table: show the steps by channel, device or country.'"
+                  "Value": "'Changes only this table: channel, device or country.'"
                 }
               }
             },
@@ -575,7 +575,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Changes only this table: show the steps by channel, device or country.'"
+                  "Value": "'Changes only this table: channel, device or country.'"
                 }
               }
             }
@@ -608,7 +608,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Changes only this table: show the steps by channel, device or country.'"
+                  "Value": "'Changes only this table: channel, device or country.'"
                 }
               }
             }

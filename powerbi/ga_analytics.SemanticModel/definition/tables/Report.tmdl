@@ -556,11 +556,6 @@ table Report
 		displayFolder: Funnel
 		lineageTag: 0df51ece-6e6a-57c5-bcde-c704a153b303
 
-	measure 'share of step before' = DIVIDE([visits at step], [visits at step before])
-		formatString: 0.0%
-		displayFolder: Funnel
-		lineageTag: 180ed2a1-6477-5617-b651-bb3efbc9b968
-
 	measure 'fewer than step before' = IF(NOT ISBLANK([visits at step before]), [visits at step before] - [visits at step])
 		formatString: #,0
 		displayFolder: Funnel
@@ -583,9 +578,19 @@ table Report
 		displayFolder: Products
 		lineageTag: 7a7eab87-1f16-52f5-916b-52f1fa567578
 
+	measure 'share of product views' = DIVIDE([product_views], CALCULATE([product_views], ALLSELECTED(dim_product)))
+		formatString: 0.0%
+		displayFolder: Products
+		lineageTag: b07c0df3-d703-552c-a4db-1a45b4a2fcdd
+
+	measure 'share of product sales' = DIVIDE([product_revenue], CALCULATE([product_revenue], ALLSELECTED(dim_product)))
+		formatString: 0.0%
+		displayFolder: Products
+		lineageTag: 5f97bd31-21b6-5030-91bf-09979c3cb313
+
 	measure 'title product gap' =
-				IF(SELECTEDVALUE(Gap[Gap], "Never bought") = "Never bought", "Viewed, never bought",
-				"Viewed, rarely bought (at least 100 views, under half the usual sales per view)")
+				IF(SELECTEDVALUE(Gap[Gap], "Never bought") = "Never bought", "Viewed, never bought in this period",
+				"Viewed, rarely bought in this period (at least 100 views, under half the usual sales per view)")
 		displayFolder: Products
 		lineageTag: 8ce866af-63ec-5450-bbd7-02e12cb1b521
 
@@ -658,7 +663,7 @@ table Report
 	measure 'headline funnel' =
 				VAR without_view = [sessions] - [product_view_visits]
 				RETURN FORMAT(without_view, "#,0") & " of " & FORMAT([sessions], "#,0") & " visits ("
-				    & FORMAT(DIVIDE(without_view, [sessions]), "0%") & ") have no recorded product view."
+				    & FORMAT(DIVIDE(without_view, [sessions]), "0%") & ") didn't open a product."
 		displayFolder: Texts
 		lineageTag: ae3789ae-ffef-5e32-93b5-bebf9817c1aa
 
