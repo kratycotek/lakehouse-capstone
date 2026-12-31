@@ -30,6 +30,7 @@ powerbi = [
 ]
 
 [tool.uv]
+default-groups = ["dev", "powerbi"]
 constraint-dependencies = ["tenacity<9.2", "cryptography<51"]
 
 [build-system]

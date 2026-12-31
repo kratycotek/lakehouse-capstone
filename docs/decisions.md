@@ -380,6 +380,19 @@ agent says so.
 
 **Not to be confused with** a question about an earlier period. "Revenue in December" is a filter on the date and needs no old version.
 
+## 30. Every pull request compares the SQL and DAX of each metric
+**Decision:** CI turns the DAX back into SQL with the Ossie converter, and runs both formulas on the same test rows. They must give the same
+number for all metrics. If the converter can't translate a formula exactly, the check fails as well.
+
+**Example:** the DAX for cart abandonment was once `1 - DIVIDE(...)`. Without any carts it gave 100%, while SQL gave nothing. Two formulas
+can look the same and still differ in such a case, so the test rows include a group without carts and one without views.
+
+**Why not a real DAX engine:** it only exists inside Power BI, and GitHub can't run that. The guide allows for this.
+
+**What it doesn't check:** the comparisons, titles and colors in `semantic/report_model.py`. Those need Power BI.
+
+CI also runs all tests, lint and type checks, and fails if the Power BI model in Git doesn't match the Ossie file.
+
 # Differences from the project guide
 Bronze loading all 15 columns is explained in decision 2.
 
