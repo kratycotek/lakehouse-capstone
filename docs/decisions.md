@@ -191,8 +191,14 @@ if it skipped an earlier one. Purchase means that the visit has an order, the sa
 
 **Example:** a visitor opens a product, adds it to the cart and leaves. The visit counts for view and cart.
 
-**Why:** 669 of 3,719 buying visits have no product view. If every earlier step were required, the funnel would lose at least 18%
+**Why:** 669 of 3,719 buying visits have no recorded product view (action type 2). If every earlier step were required, the funnel would lose at least 18%
 of the buyers and disagree with conversion.
+
+**What counts as a product view (changed on 31 December 2026):** opening a product in the quick view, or on its full page. The guide's rule, action
+type 2, covers only the quick view: Google never recorded a view on a full page ([data-findings.md](data-findings.md), finding 9). In February this
+raises the visits that saw a product from 13.4% to 21.6%.
+
+**Not changed:** `product_views` per product still counts only quick views, because a full page has no SKU of its own. The report says so.
 
 ## 20. A visit without a landing page gets the "Unknown" page
 **Decision:** the landing page is the page of the hit that Google marked as the entrance. If there is none, the visit links to an
@@ -402,6 +408,7 @@ Bronze loading all 15 columns is explained in decision 2.
 | `transform` runs when bronze changes | It also runs every hour | SQL changes and failed days are picked up without anyone starting a run |
 | Silver removes duplicates | A duplicate key fails that day | A duplicate means that something went wrong, so we want to see it |
 | Code in `ingestion/` | Code in `airflow/dags/lakehouse/` | Airflow can import it directly, and bronze and silver share the same connections |
+| A product view is action type 2 | A product's full page counts too | Decision 19 |
 | The agent queries gold | It reads `serving`, the checked copy of gold, and gold itself only for older versions | Decisions 25 and 29 |
 | An open-source model through Groq or Ollama, and a React page | Claude, and one HTML page | Decision 27 |
 
