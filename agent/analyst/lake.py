@@ -195,6 +195,8 @@ def _open(settings: LakeSettings) -> duckdb.DuckDBPyConnection:
     con = duckdb.connect(config={"extension_directory": folder} if folder else {})
     try:
         for extension in EXTENSIONS:
+            if not folder:  # the container brings its own, and may not download anything
+                con.install_extension(extension)
             con.load_extension(extension)
         _ = con.execute(f"""
             SET memory_limit = '1GB';
