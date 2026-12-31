@@ -44,9 +44,14 @@ def con():
     )
     for number, flags in enumerate(itertools.product((True, False), repeat=len(FLAGS))):
         orders = 1 + number % 3 if flags[FLAGS.index("has_purchase")] else 0
-        # "no carts" checks a rate whose denominator is empty
-        for part in ("all", "no carts"):
-            if part == "all" or not flags[FLAGS.index("has_add_to_cart")]:
+        # "no carts" checks a rate whose denominator is zero, "no flags" a count of nothing
+        parts = {
+            "all": True,
+            "no carts": not flags[FLAGS.index("has_add_to_cart")],
+            "no flags": not any(flags),
+        }
+        for part, belongs in parts.items():
+            if belongs:
                 row = [part, f"visitor {number // 2}", 2**number, orders, orders * 10.25, *flags]
                 con.execute(f"INSERT INTO fct_sessions VALUES ({', '.join('?' * len(row))})", row)
     con.execute("""
@@ -64,6 +69,9 @@ def test_sql_and_dax_give_the_same_number(name, con, translated):
     rows = con.execute(
         f"SELECT part, {METRICS[name]}, {dax_as_sql} FROM {table} GROUP BY part ORDER BY part"
     ).fetchall()
-    assert len(rows) == 2
-    for part, from_sql, from_dax in rows:  # DAX gives a blank where SQL counts 0
-        assert float(from_sql or 0) == pytest.approx(float(from_dax or 0), rel=1e-12), part
+    assert len(rows) >= 2
+    for part, from_sql, from_dax in rows:
+        if from_sql is None or from_dax is None:  # a blank isn't a zero
+            assert from_sql is from_dax, part
+        else:
+            assert float(from_sql) == pytest.approx(float(from_dax), rel=1e-12), part

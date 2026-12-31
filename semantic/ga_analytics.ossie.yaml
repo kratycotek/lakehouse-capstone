@@ -366,7 +366,7 @@ metrics:
       sql: SUM(CASE WHEN fct_sessions.has_purchase THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(fct_sessions.visits), 0)
       nonportable_dialects:
         - dialect: DAX
-          expression: DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_purchase] = TRUE())), SUM(fct_sessions[visits]))
+          expression: DIVIDE(SUMX(fct_sessions, IF(fct_sessions[has_purchase], fct_sessions[visits], 0)), SUM(fct_sessions[visits]))
 
   - name: average_order_value
     description: Revenue per order in US dollars.
@@ -388,7 +388,7 @@ metrics:
       sql: SUM(CASE WHEN fct_sessions.is_bounce THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(fct_sessions.visits), 0)
       nonportable_dialects:
         - dialect: DAX
-          expression: DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[is_bounce] = TRUE())), SUM(fct_sessions[visits]))
+          expression: DIVIDE(SUMX(fct_sessions, IF(fct_sessions[is_bounce], fct_sessions[visits], 0)), SUM(fct_sessions[visits]))
 
   # The funnel counts every step a visit reached, even if it skipped an earlier one. Decision 19.
   - name: product_view_visits
@@ -400,7 +400,7 @@ metrics:
       sql: SUM(CASE WHEN fct_sessions.has_product_view THEN fct_sessions.visits ELSE 0 END)
       nonportable_dialects:
         - dialect: DAX
-          expression: CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_product_view] = TRUE()))
+          expression: SUMX(fct_sessions, IF(fct_sessions[has_product_view], fct_sessions[visits], 0))
 
   - name: cart_visits
     description: Visits that added a product to the cart.
@@ -411,7 +411,7 @@ metrics:
       sql: SUM(CASE WHEN fct_sessions.has_add_to_cart THEN fct_sessions.visits ELSE 0 END)
       nonportable_dialects:
         - dialect: DAX
-          expression: CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE()))
+          expression: SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart], fct_sessions[visits], 0))
 
   - name: checkout_visits
     description: Visits that reached the checkout.
@@ -422,7 +422,7 @@ metrics:
       sql: SUM(CASE WHEN fct_sessions.has_checkout THEN fct_sessions.visits ELSE 0 END)
       nonportable_dialects:
         - dialect: DAX
-          expression: CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_checkout] = TRUE()))
+          expression: SUMX(fct_sessions, IF(fct_sessions[has_checkout], fct_sessions[visits], 0))
 
   - name: purchase_visits
     description: Visits with at least one order.
@@ -433,7 +433,7 @@ metrics:
       sql: SUM(CASE WHEN fct_sessions.has_purchase THEN fct_sessions.visits ELSE 0 END)
       nonportable_dialects:
         - dialect: DAX
-          expression: CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_purchase] = TRUE()))
+          expression: SUMX(fct_sessions, IF(fct_sessions[has_purchase], fct_sessions[visits], 0))
 
   - name: view_to_cart_rate
     description: Visits with an add to cart, per visit that opened a product. Can be above 100% in small groups, because visits can skip a step.
@@ -444,7 +444,7 @@ metrics:
       sql: SUM(CASE WHEN fct_sessions.has_add_to_cart THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(CASE WHEN fct_sessions.has_product_view THEN fct_sessions.visits ELSE 0 END), 0)
       nonportable_dialects:
         - dialect: DAX
-          expression: DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_product_view] = TRUE())))
+          expression: DIVIDE(SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart], fct_sessions[visits], 0)), SUMX(fct_sessions, IF(fct_sessions[has_product_view], fct_sessions[visits], 0)))
 
   - name: cart_to_checkout_rate
     description: Visits that reached the checkout, per visit with an add to cart. Can be above 100% in small groups.
@@ -455,7 +455,7 @@ metrics:
       sql: SUM(CASE WHEN fct_sessions.has_checkout THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(CASE WHEN fct_sessions.has_add_to_cart THEN fct_sessions.visits ELSE 0 END), 0)
       nonportable_dialects:
         - dialect: DAX
-          expression: DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_checkout] = TRUE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE())))
+          expression: DIVIDE(SUMX(fct_sessions, IF(fct_sessions[has_checkout], fct_sessions[visits], 0)), SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart], fct_sessions[visits], 0)))
 
   - name: checkout_to_purchase_rate
     description: Visits with an order, per visit that reached the checkout. Can be above 100% in small groups.
@@ -466,7 +466,7 @@ metrics:
       sql: SUM(CASE WHEN fct_sessions.has_purchase THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(CASE WHEN fct_sessions.has_checkout THEN fct_sessions.visits ELSE 0 END), 0)
       nonportable_dialects:
         - dialect: DAX
-          expression: DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_purchase] = TRUE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_checkout] = TRUE())))
+          expression: DIVIDE(SUMX(fct_sessions, IF(fct_sessions[has_purchase], fct_sessions[visits], 0)), SUMX(fct_sessions, IF(fct_sessions[has_checkout], fct_sessions[visits], 0)))
 
   - name: cart_abandonment_rate
     description: Share of visits with an add to cart that ended without an order.
@@ -477,7 +477,7 @@ metrics:
       sql: SUM(CASE WHEN fct_sessions.has_add_to_cart AND NOT fct_sessions.has_purchase THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(CASE WHEN fct_sessions.has_add_to_cart THEN fct_sessions.visits ELSE 0 END), 0)
       nonportable_dialects:
         - dialect: DAX
-          expression: DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE()), KEEPFILTERS(fct_sessions[has_purchase] = FALSE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE())))
+          expression: DIVIDE(SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart] && NOT(fct_sessions[has_purchase]), fct_sessions[visits], 0)), SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart], fct_sessions[visits], 0)))
 
   - name: product_views
     description: Times a product was opened in the quick view. Google doesn't record views on a product's full page, so the real number is higher.
@@ -527,7 +527,7 @@ metrics:
       sql: SUM(CASE WHEN fct_sessions.has_add_to_cart AND NOT fct_sessions.has_purchase THEN fct_sessions.visits ELSE 0 END)
       nonportable_dialects:
         - dialect: DAX
-          expression: CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE()), KEEPFILTERS(fct_sessions[has_purchase] = FALSE()))
+          expression: SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart] && NOT(fct_sessions[has_purchase]), fct_sessions[visits], 0))
 
   - name: purchase_visits_without_cart
     description: Visits with an order but no recorded add to cart. They are in the funnel's last step, but not in cart abandonment.
@@ -538,4 +538,4 @@ metrics:
       sql: SUM(CASE WHEN fct_sessions.has_purchase AND NOT fct_sessions.has_add_to_cart THEN fct_sessions.visits ELSE 0 END)
       nonportable_dialects:
         - dialect: DAX
-          expression: CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_purchase] = TRUE()), KEEPFILTERS(fct_sessions[has_add_to_cart] = FALSE()))
+          expression: SUMX(fct_sessions, IF(fct_sessions[has_purchase] && NOT(fct_sessions[has_add_to_cart]), fct_sessions[visits], 0))

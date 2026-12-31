@@ -481,12 +481,15 @@ def _products() -> list[Measure]:
             IF([units_sold] > 0 && [product_views] >= {MIN_VIEWS} && [order_lines_per_100_views] < usual / 2, 1))"""
     title = f"""IF(SELECTEDVALUE(Gap[Gap], "Never bought") = "Never bought", "Viewed, never bought in this period",
             "Viewed, rarely bought in this period (at least {MIN_VIEWS} views, under half the usual sales per view)")"""
+    # Finding 8: that day also repeats order amounts, so the two causes can't be split here.
     note = """VAR extra = ROUND([product_revenue] - [revenue], 2)
+        VAR wrong_prices = ROUND(CALCULATE([product_revenue] - [revenue], KEEPFILTERS(dim_date[date_day] = DATE(2017, 2, 23))), 2) <> 0
         RETURN SWITCH(TRUE(),
             ISCROSSFILTERED(dim_product), "Only part of the products is selected. Category doesn't filter visits.",
             extra = 0, "Product sales equal revenue in this selection.",
             "Product sales are revenue (" & FORMAT([revenue], "$#,0.00") & ") plus " & FORMAT(extra, "$#,0.00")
-                & " that Google repeats when a visit has several orders.")"""
+                & ". Google repeats a small amount when a visit has several orders"
+                & IF(wrong_prices, ", and recorded some wrong prices on 23 February.", "."))"""
     return [
         _measure("in product gap", gap, "0"),
         *(

@@ -155,7 +155,7 @@ table fct_sessions
 		annotation OssieAIContext = {"synonyms": ["sales", "turnover"]}
 
 	/// Share of visits with at least one order. A visit with three orders counts once.
-	measure conversion_rate = DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_purchase] = TRUE())), SUM(fct_sessions[visits]))
+	measure conversion_rate = DIVIDE(SUMX(fct_sessions, IF(fct_sessions[has_purchase], fct_sessions[visits], 0)), SUM(fct_sessions[visits]))
 		formatString: 0.00%
 		displayFolder: Sales
 		lineageTag: c4fe1dfc-cd75-5b26-b26b-9891f51a7400
@@ -171,7 +171,7 @@ table fct_sessions
 		annotation OssieAIContext = {"synonyms": ["AOV", "basket size"]}
 
 	/// Share of visits that Google counted as a bounce.
-	measure bounce_rate = DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[is_bounce] = TRUE())), SUM(fct_sessions[visits]))
+	measure bounce_rate = DIVIDE(SUMX(fct_sessions, IF(fct_sessions[is_bounce], fct_sessions[visits], 0)), SUM(fct_sessions[visits]))
 		formatString: 0.0%
 		displayFolder: Traffic
 		lineageTag: 44694ccf-635e-5ddd-99b4-4a6c9f87f7a6
@@ -179,7 +179,7 @@ table fct_sessions
 		annotation OssieAIContext = {"synonyms": ["bounces"]}
 
 	/// Visits that opened a product, in the quick view or on its full page.
-	measure product_view_visits = CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_product_view] = TRUE()))
+	measure product_view_visits = SUMX(fct_sessions, IF(fct_sessions[has_product_view], fct_sessions[visits], 0))
 		formatString: #,0
 		displayFolder: Funnel
 		lineageTag: f8c9153a-f23d-5baa-8b49-8dbab06640f7
@@ -187,7 +187,7 @@ table fct_sessions
 		annotation OssieAIContext = {"synonyms": ["viewed a product"]}
 
 	/// Visits that added a product to the cart.
-	measure cart_visits = CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE()))
+	measure cart_visits = SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart], fct_sessions[visits], 0))
 		formatString: #,0
 		displayFolder: Funnel
 		lineageTag: 70eb8f72-3b85-5035-912e-370e15f4a67a
@@ -195,7 +195,7 @@ table fct_sessions
 		annotation OssieAIContext = {"synonyms": ["added to cart"]}
 
 	/// Visits that reached the checkout.
-	measure checkout_visits = CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_checkout] = TRUE()))
+	measure checkout_visits = SUMX(fct_sessions, IF(fct_sessions[has_checkout], fct_sessions[visits], 0))
 		formatString: #,0
 		displayFolder: Funnel
 		lineageTag: edacacee-8095-5e06-9438-9fa418914069
@@ -203,7 +203,7 @@ table fct_sessions
 		annotation OssieAIContext = {"synonyms": ["started checkout"]}
 
 	/// Visits with at least one order.
-	measure purchase_visits = CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_purchase] = TRUE()))
+	measure purchase_visits = SUMX(fct_sessions, IF(fct_sessions[has_purchase], fct_sessions[visits], 0))
 		formatString: #,0
 		displayFolder: Funnel
 		lineageTag: d0fdc2a9-5f8d-5103-9613-dbf10334d0de
@@ -211,7 +211,7 @@ table fct_sessions
 		annotation OssieAIContext = {"synonyms": ["buying visits"]}
 
 	/// Visits with an add to cart, per visit that opened a product. Can be above 100% in small groups, because visits can skip a step.
-	measure view_to_cart_rate = DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_product_view] = TRUE())))
+	measure view_to_cart_rate = DIVIDE(SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart], fct_sessions[visits], 0)), SUMX(fct_sessions, IF(fct_sessions[has_product_view], fct_sessions[visits], 0)))
 		formatString: 0.0%
 		displayFolder: Funnel
 		lineageTag: 115a6fa9-dd64-5dcb-9ba1-edd3ffac1e04
@@ -219,7 +219,7 @@ table fct_sessions
 		annotation OssieAIContext = {"synonyms": ["add to cart rate"]}
 
 	/// Visits that reached the checkout, per visit with an add to cart. Can be above 100% in small groups.
-	measure cart_to_checkout_rate = DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_checkout] = TRUE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE())))
+	measure cart_to_checkout_rate = DIVIDE(SUMX(fct_sessions, IF(fct_sessions[has_checkout], fct_sessions[visits], 0)), SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart], fct_sessions[visits], 0)))
 		formatString: 0.0%
 		displayFolder: Funnel
 		lineageTag: 77bbce1c-ff24-5a37-8fcb-e3814d1b6c24
@@ -227,7 +227,7 @@ table fct_sessions
 		annotation OssieAIContext = {"synonyms": ["checkout rate"]}
 
 	/// Visits with an order, per visit that reached the checkout. Can be above 100% in small groups.
-	measure checkout_to_purchase_rate = DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_purchase] = TRUE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_checkout] = TRUE())))
+	measure checkout_to_purchase_rate = DIVIDE(SUMX(fct_sessions, IF(fct_sessions[has_purchase], fct_sessions[visits], 0)), SUMX(fct_sessions, IF(fct_sessions[has_checkout], fct_sessions[visits], 0)))
 		formatString: 0.0%
 		displayFolder: Funnel
 		lineageTag: bbc631e5-6621-57bb-9025-3df649acab81
@@ -235,7 +235,7 @@ table fct_sessions
 		annotation OssieAIContext = {"synonyms": ["checkout completion"]}
 
 	/// Share of visits with an add to cart that ended without an order.
-	measure cart_abandonment_rate = DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE()), KEEPFILTERS(fct_sessions[has_purchase] = FALSE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE())))
+	measure cart_abandonment_rate = DIVIDE(SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart] && NOT(fct_sessions[has_purchase]), fct_sessions[visits], 0)), SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart], fct_sessions[visits], 0)))
 		formatString: 0.0%
 		displayFolder: Funnel
 		lineageTag: fa59bcee-49fd-55f0-b4bf-55fbc4403c3e
@@ -299,7 +299,7 @@ table fct_sessions
 		annotation OssieAIContext = {"synonyms": ["sales per view"]}
 
 	/// Visits with an add to cart that ended without an order.
-	measure lost_cart_visits = CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE()), KEEPFILTERS(fct_sessions[has_purchase] = FALSE()))
+	measure lost_cart_visits = SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart] && NOT(fct_sessions[has_purchase]), fct_sessions[visits], 0))
 		formatString: #,0
 		displayFolder: Funnel
 		lineageTag: 971d99bf-9f41-56c7-9307-fc0c847a728a
@@ -307,7 +307,7 @@ table fct_sessions
 		annotation OssieAIContext = {"synonyms": ["abandoned carts"]}
 
 	/// Visits with an order but no recorded add to cart. They are in the funnel's last step, but not in cart abandonment.
-	measure purchase_visits_without_cart = CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_purchase] = TRUE()), KEEPFILTERS(fct_sessions[has_add_to_cart] = FALSE()))
+	measure purchase_visits_without_cart = SUMX(fct_sessions, IF(fct_sessions[has_purchase] && NOT(fct_sessions[has_add_to_cart]), fct_sessions[visits], 0))
 		formatString: #,0
 		displayFolder: Funnel
 		lineageTag: 6d6d6eb3-207f-53ce-8837-75a1a9de3de7

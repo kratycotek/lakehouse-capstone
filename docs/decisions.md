@@ -393,7 +393,12 @@ number for all metrics. If the converter can't translate a formula exactly, the 
 **Example:** the DAX for cart abandonment was once `1 - DIVIDE(...)`. Without any carts it gave 100%, while SQL gave nothing. Two formulas
 can look the same and still differ in such a case, so the test rows include a group without carts and one without views.
 
-**Why not a real DAX engine:** it only exists inside Power BI, and GitHub can't run that. The guide allows for this.
+**A blank isn't a zero:** for visits without any order, SQL gives 0. The DAX first gave a blank, because no row was left after its filter. It now
+goes over all visits and adds 0 where the flag is false: `SUMX(fct_sessions, IF(fct_sessions[has_purchase], fct_sessions[visits], 0))`.
+The test fails if only one of the two is blank.
+
+**Why not a real DAX engine:** it only exists inside Power BI, and GitHub can't run that. The guide allows for this. On 31 December we ran the
+17 visit metrics in Power BI's own engine for every country and month, and they equal SQL, blanks included.
 
 **What it doesn't check:** the comparisons, titles and colors in `semantic/report_model.py`. Those need Power BI.
 
