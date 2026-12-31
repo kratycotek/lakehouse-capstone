@@ -5,6 +5,28 @@ models:
       - name: date_day
         description: The day. Facts link to it with session_date.
         data_tests: [not_null, unique]
+      - name: day_of_month
+        description: 1 to 31.
+      - name: day_name
+        description: Monday to Sunday.
+      - name: day_of_week
+        description: 1 is Monday.
+      - name: iso_week
+        description: Week number, starting on Monday.
+      - name: iso_year
+        description: Year of the week. 1 January can belong to the last week of the year before.
+      - name: month
+        description: 1 to 12.
+      - name: month_name
+        description: January to December.
+      - name: month_start
+        description: First day of the month.
+      - name: quarter
+        description: 1 to 4.
+      - name: year
+        description: Calendar year.
+      - name: is_weekend
+        description: Saturday or Sunday.
   - name: dim_visitor
     description: One row per visitor, current state only (SCD type 1), based on the loaded days.
     columns:
@@ -13,31 +35,88 @@ models:
         data_tests: [not_null, unique]
       - name: is_purchaser
         description: Bought at least once on the loaded days. Also true for visits before the first purchase.
+      - name: first_seen_date
+        description: First day with a visit, within the loaded days.
+      - name: last_seen_date
+        description: Last day with a visit, within the loaded days.
+      - name: first_channel
+        description: Channel of the first loaded visit.
+      - name: lifetime_sessions
+        description: Number of visits on the loaded days.
   - name: dim_channel
     description: One row per combination of channel, source, medium, campaign, keyword and ad content.
     columns:
       - name: channel_key
+        description: Hash of the six fields below.
         data_tests: [not_null, unique]
+      - name: channel
+        description: Google's channel grouping. Use this for reports (decision 14).
+      - name: source
+        description: Where the visitor came from. Not reliable on 94 of 120 days (decision 14).
+      - name: medium
+        description: Kind of source.
+      - name: campaign
+        description: Campaign name.
+      - name: keyword
+        description: Search word.
+      - name: ad_content
+        description: Text of the ad.
+      - name: is_paid
+        description: Paid Search, Display and Other Advertising (decision 18).
   - name: dim_device
     description: One row per combination of device category, browser and operating system.
     columns:
       - name: device_key
+        description: Hash of the three fields below.
         data_tests: [not_null, unique]
+      - name: device_category
+        description: desktop, mobile or tablet.
+      - name: browser
+        description: Browser.
+      - name: operating_system
+        description: Operating system.
+      - name: is_mobile
+        description: Mobile phone or tablet.
   - name: dim_geography
     description: One row per combination of country, region, metro and city.
     columns:
       - name: geography_key
+        description: Hash of country, region, metro and city.
         data_tests: [not_null, unique]
+      - name: continent
+        description: Continent.
+      - name: subcontinent
+        description: Part of the continent.
+      - name: country
+        description: Country.
+      - name: region
+        description: Region or state.
+      - name: metro
+        description: Metropolitan area.
+      - name: city
+        description: City.
   - name: dim_page
     description: One row per hostname and page path, with the latest title.
     columns:
       - name: page_key
+        description: Hash of hostname and page path.
         data_tests: [not_null, unique]
+      - name: hostname
+        description: Website.
+      - name: page_path
+        description: Address without the website.
+      - name: page_title
+        description: Latest title of the page.
+      - name: first_path_level
+        description: First part of the address.
   - name: dim_ecommerce_action
     description: Names of Google's ecommerce action codes.
     columns:
       - name: action_type
+        description: Google's code, 0 to 8.
         data_tests: [not_null, unique]
+      - name: action_name
+        description: What the code means.
   - name: dim_product
     description: One row per SKU, with the product page it belongs to.
     columns:
@@ -62,3 +141,9 @@ models:
         description: Name of the product page, the same for all its sizes and colors. For showing only, group by parent_sku.
         data_tests:
           - not_null
+      - name: product_name
+        description: Latest name.
+      - name: product_category
+        description: Category at checkout, or that of the same product page (decision 16).
+      - name: product_brand
+        description: Brand. "Unknown" for nearly every product.

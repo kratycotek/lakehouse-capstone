@@ -1,0 +1,19 @@
+# For tests/test_lake.py: the same three databases as in dbt/profiles.yml, but as files in a temporary folder.
+lakehouse:
+  target: test
+  outputs:
+    test:
+      type: duckdb
+      path: ":memory:"
+      threads: 1
+      extensions: [ducklake, sqlite]
+      attach:
+        - alias: bronze
+          path: "ducklake:sqlite:{{ env_var('LAKE_DIR') }}/bronze.sqlite"
+          options: {data_path: "{{ env_var('LAKE_DIR') }}/bronze/"}
+        - alias: silver
+          path: "ducklake:sqlite:{{ env_var('LAKE_DIR') }}/silver.sqlite"
+          options: {data_path: "{{ env_var('LAKE_DIR') }}/silver/"}
+        - alias: gold
+          path: "ducklake:sqlite:{{ env_var('LAKE_DIR') }}/gold.sqlite"
+          options: {data_path: "{{ env_var('LAKE_DIR') }}/gold/"}

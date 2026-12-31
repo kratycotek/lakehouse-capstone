@@ -1,0 +1,25 @@
+# Not tables of their own: dbt puts this SQL inside the silver models. They make each key once, so all tables share it.
+models:
+  - name: stg_sessions
+    description: One row per session per day from bronze, with its key. Everything else is as Google sent it.
+    columns:
+      - name: session_key
+        description: "Key of the visit: visitor, visit ID and date. A visit over midnight is there twice, once per date."
+      - name: "*"
+        description: All columns of bronze, unchanged. See the source bronze.sessions.
+
+  - name: stg_hits
+    description: One row per hit. Unnests the hits of stg_sessions.
+    columns:
+      - name: hit_key
+        description: "Key of the hit: visit and hit number."
+      - name: session_key
+        description: The visit it belongs to.
+      - name: date
+        description: Google's reporting day of the visit.
+      - name: visitStartTime
+        description: When the visit started, in seconds since 1970 (UTC). A hit's own time counts from here.
+      - name: _batch_id
+        description: The bronze load it came from.
+      - name: hit
+        description: The hit itself, still nested. slv_hits and slv_hit_products take their columns from it.

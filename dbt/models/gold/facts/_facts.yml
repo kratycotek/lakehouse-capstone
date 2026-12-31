@@ -231,7 +231,7 @@ models:
       - name: is_click
         description: The product was clicked in a list.
       - name: product_views
-        description: 1 when the product page was opened.
+        description: Times the product was opened in the quick view. Views on its full page are not recorded per product (decision 19).
       - name: add_to_carts
         description: 1 when the product was added to the cart.
       - name: purchase_lines

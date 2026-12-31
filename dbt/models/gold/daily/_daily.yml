@@ -123,7 +123,7 @@ models:
                 to: ref('dim_geography')
                 field: geography_key
       - name: product_views
-        description: Times the product page was opened.
+        description: Times the product was opened in the quick view. Views on its full page are not recorded per product (decision 19).
       - name: add_to_carts
         description: Times it was added to a cart.
       - name: purchase_lines
@@ -131,4 +131,4 @@ models:
       - name: units_sold
         description: How many were bought.
       - name: product_revenue_usd
-        description: Google's product revenue. Adds up to slightly more than the official revenue (finding 4).
+        description: Google's product revenue. Adds up to slightly more than the official revenue (decision 10).
