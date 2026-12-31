@@ -5,6 +5,7 @@ import datetime as dt
 from analyst.semantic.request import BadRequest, Period
 
 DAY = dt.timedelta(days=1)
+ONLY_LOADED = "Part of the period has no data; this covers only the days that do"
 
 
 def relative_periods(loaded: Period) -> dict[str, Period]:

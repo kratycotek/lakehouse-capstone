@@ -1,10 +1,10 @@
 """The Answer the chat UI draws, and the pieces it is made of."""
 
-import json
-from typing import Literal
+from typing import ClassVar, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from analyst.json_values import Json
 from analyst.rows import Row
 
 OUTPUT_LIMIT = 4000
@@ -18,7 +18,7 @@ class Step(BaseModel):
     input: str = ""
     result: str = ""
     ok: bool = True
-    full_input: dict[str, object] = Field(default_factory=dict)
+    full_input: dict[str, Json] = Field(default_factory=dict)
     full_output: str = ""
     by: Literal["claude", "app"] = "claude"
     meta: str = ""
@@ -26,12 +26,11 @@ class Step(BaseModel):
     tool_use_id: str = Field(default="", exclude=True)
     """The SDK's id for the call, to match its result to the step; never sent to the page."""
 
-    def done(self, result: str, output: object = None, ok: bool = True) -> None:
+    def done(self, result: str, output: str | None = None, ok: bool = True) -> None:
         """Finish the step with a short result and, when given, the full output it produced."""
         self.result, self.ok = result, ok
         if output is not None:
-            text = output if isinstance(output, str) else json.dumps(output, indent=1, default=str)
-            self.full_output = text if len(text) <= OUTPUT_LIMIT else text[:OUTPUT_LIMIT] + "\n…"
+            self.full_output = output if len(output) <= OUTPUT_LIMIT else output[:OUTPUT_LIMIT] + "\n…"
 
 
 class ModelUsage(BaseModel):
@@ -105,6 +104,28 @@ class Chart(BaseModel):
     title: str = Field(default="", description="What the chart shows, not what it concludes.")
 
 
+class Column(BaseModel):
+    """What the Ossie file says about a column, to show next to the SQL."""
+
+    type: str
+    meaning: str = ""
+
+
+class Table(BaseModel):
+    """One query behind an answer: what it found, and the exact SQL that found it."""
+
+    title: str = ""
+    rows: list[Row] = Field(default_factory=list)
+    chart: Chart | None = None
+    sql: str
+    columns: dict[str, Column] = Field(default_factory=dict)
+    """The columns that the SQL can use, by "table.column"."""
+    note: str = ""
+    """What our code calculated from the rows of the SQL, if it did."""
+    basis: str
+    """Governed or not, its dates, and the versions of data and definitions."""
+
+
 class Answer(BaseModel):
     """Everything the UI can show for one question."""
 
@@ -113,16 +134,13 @@ class Answer(BaseModel):
     """The reply as it streams in, word by word; `text` replaces it once the reply is final."""
     usage: Usage | None = None
     steps: list[Step] = Field(default_factory=list)
-    sql: str | None = None
-    basis: str | None = None
-    """What the answer rests on: governed or not, its dates, and the versions of data and definitions."""
-    rows: list[Row] | None = None
+    tables: list[Table] = Field(default_factory=list)
+    """The queries that the answer rests on, in the order to read them."""
     blocked: str | None = None
     choices: list[str] = Field(default_factory=list)
     definitions: list[str] = Field(default_factory=list)
     trace_url: str | None = None
-    chart: Chart | None = None
-    messages: list[dict[str, object]] = Field(default_factory=list)
+    messages: list[dict[str, Json]] = Field(default_factory=list)
     followups: list[str] = Field(default_factory=list)
     """Messages sent while the answer was being worked on, which steered it."""
     stopped: bool = False
@@ -130,4 +148,27 @@ class Answer(BaseModel):
     """Claude's running estimate of the tokens in the thought it is having now; 0 when not thinking."""
     model: str | None = None
     limits: list[RateLimit] = Field(default_factory=list)
+    withheld: bool = False
+    """The answer had a number that no query returned, so a notice replaced it."""
     warnings: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_an_older_chat(cls, saved: object) -> object:
+        """Chats from before 31 December 2026 have one query, written on the answer itself."""
+        if not isinstance(saved, dict):
+            return saved
+        found = _OneQuery.model_validate(saved)
+        if found.sql is None:
+            return found.model_extra
+        table = Table(sql=found.sql, basis=found.basis or "", rows=found.rows or [], chart=found.chart)
+        return {**(found.model_extra or {}), "tables": [table]}
+
+
+class _OneQuery(BaseModel):
+    model_config: ClassVar[ConfigDict] = ConfigDict(extra="allow")
+
+    sql: str | None = None
+    basis: str | None = None
+    rows: list[Row] | None = None
+    chart: Chart | None = None

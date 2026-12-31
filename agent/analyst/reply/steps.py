@@ -1,12 +1,15 @@
 """The steps the chat shows: Claude's tool calls, thoughts and notes, with each result as it returns."""
 
+import dataclasses
 import json
 import re
 from typing import Literal
 
 from claude_agent_sdk import (
+    AssistantMessage,
     ContentBlock,
     Message,
+    ResultMessage,
     TextBlock,
     ThinkingBlock,
     ToolResultBlock,
@@ -14,6 +17,7 @@ from claude_agent_sdk import (
 )
 from pydantic import BaseModel
 
+from analyst.guard.numbers import hide_numbers
 from analyst.reply.messages import (
     as_json,
     assistant_blocks,
@@ -34,9 +38,7 @@ class StepArgs(BaseModel):
 
 def record_steps(turn: Answer, message: Message) -> None:
     """Log the message for the message panel, then turn what the analyst did into steps."""
-    panel_entry = as_json(message)
-    if isinstance(panel_entry, dict):
-        turn.messages.append(dict(panel_entry))
+    turn.messages.append(as_json(_without_reply(message)))
     for block in assistant_blocks(message):
         if step := _step_for(block):
             turn.steps.append(step)
@@ -45,13 +47,30 @@ def record_steps(turn: Answer, message: Message) -> None:
             _finish(step, result)
 
 
+def _without_reply(message: Message) -> Message:
+    """The message without the answer and without figures in thoughts and notes: those aren't checked at this point."""
+    if isinstance(message, ResultMessage):
+        return dataclasses.replace(message, structured_output=None, result=None)
+    if not isinstance(message, AssistantMessage):
+        return message
+    blocks: list[ContentBlock] = []
+    for block in message.content:
+        if isinstance(block, TextBlock):
+            blocks.append(TextBlock(hide_numbers(block.text)))
+        elif isinstance(block, ThinkingBlock):
+            blocks.append(dataclasses.replace(block, thinking=hide_numbers(block.thinking)))
+        elif not (isinstance(block, ToolUseBlock) and block.name in HIDDEN_TOOLS):
+            blocks.append(block)
+    return dataclasses.replace(message, content=blocks)
+
+
 def _step_for(block: ContentBlock) -> Step | None:
     if isinstance(block, ToolUseBlock) and block.name not in HIDDEN_TOOLS:
         return _started(block)
     if isinstance(block, ThinkingBlock) and block.thinking.strip():
-        return _written("thinking", block.thinking)
+        return _written("thinking", hide_numbers(block.thinking))
     if isinstance(block, TextBlock) and block.text.strip():
-        return _written("note", block.text)
+        return _written("note", hide_numbers(block.text))
     return None
 
 

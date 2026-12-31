@@ -24,7 +24,4 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-E
   GRANT CONNECT ON DATABASE serving TO serving;
 EOSQL
 
-psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname serving <<-EOSQL
-  ALTER DEFAULT PRIVILEGES FOR ROLE ducklake GRANT USAGE ON SCHEMAS TO serving;
-  ALTER DEFAULT PRIVILEGES FOR ROLE ducklake GRANT SELECT ON TABLES TO serving;
-EOSQL
+# What the reader "serving" may see is decided by the publish DAG, which grants it only the finished tables.

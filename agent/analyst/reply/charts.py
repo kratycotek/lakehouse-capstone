@@ -16,12 +16,16 @@ def fit_chart(chart: Chart, rows: list[Row]) -> Chart | None:
     1. Every column it names is in every row, there are two rows or more, and each y is a number.
     2. It has eight series at most, and `series` splits the rows of a single y.
     3. A pie has one y, no `series` and no negative slice.
-    4. Dotted series and markers that name nothing in the rows are dropped rather than drawn wrong.
+    4. Each point has one row. With two, one would silently cover the other: a country shown with one device's revenue.
+    5. Dotted series and markers that name nothing in the rows are dropped rather than drawn wrong.
     """
     columns = [chart.x, *chart.y, *([chart.series] if chart.series else [])]
     if len(rows) < 2 or not chart.y or any(column not in row for column in columns for row in rows):
         return None
     if not all(isinstance(row[y], int | float) for y in chart.y for row in rows):
+        return None
+    points = {(str(row[chart.x]), str(row[chart.series]) if chart.series else "") for row in rows}
+    if len(points) < len(rows):
         return None
     names = _series_names(chart, rows)
     if len(names) > MAX_SERIES or (chart.series and len(chart.y) > 1):

@@ -6,40 +6,57 @@ from typing import NamedTuple
 from analyst.semantic.model import Metric, Relationship, SemanticModel
 from analyst.semantic.request import BadRequest, Filter, MetricRequest, Period, Value
 
-SCHEMA = "serving"
 OPERATORS = {"is": "IN", "is_not": "NOT IN", "at_least": ">=", "at_most": "<="}
 
 
-class Query(NamedTuple):
-    sql: str
-    values: list[Value | dt.date]
+class Side(NamedTuple):
+    """The days to read, and the version of gold to read them from."""
+
+    period: Period
+    version: int
 
 
 class Compiler:
-    """Checks one request against the Ossie file, then writes its SQL."""
+    """Checks one request against the Ossie file, then writes its SQL: the exact text that runs, with its values in it."""
 
-    def __init__(self, request: MetricRequest, model: SemanticModel):
+    def __init__(self, request: MetricRequest, model: SemanticModel, side: Side, earlier: Side | None = None):
+        self._side: Side = side
+        self._earlier: Side | None = earlier
         self._request: MetricRequest = request
         self._model: SemanticModel = model
         self._metrics: list[Metric] = [_find_metric(name, model) for name in request.metrics]
         self._fact: str = _only_fact(self._metrics)
         self._links: dict[str, Relationship] = model.links_from(self._fact)
         self._joined: list[str] = []
-        self._dimensions: list[str] = [self._column(name) for name in request.dimensions]
-        self._labels: list[str] = _labels(request.dimensions)
+        self._month: str | None = self._month_field()
+        names = [
+            *([self._month] if self._month and self._month not in request.dimensions else []),
+            *request.dimensions,
+        ]
+        self._dimensions: list[str] = [self._column(name) for name in names]
+        self._labels: list[str] = _labels(names)
         self._conditions: list[str] = [self._condition(item) for item in request.filters]
         if request.sort_by and request.sort_by not in request.metrics:
             raise BadRequest(f"sort_by must be one of the requested metrics: {request.metrics}")
 
-    def compile(self) -> Query:
+    @property
+    def datasets(self) -> list[str]:
+        """The tables this query reads."""
+        return sorted([self._fact, *self._joined])
+
+    @property
+    def per_month(self) -> bool:
+        return self._month is not None
+
+    def compile(self) -> str:
         request = self._request
-        if request.compare_with is None:
-            query = self._one_period(request.period)
+        if self._month:
+            sql = self._months(self._side, self._month)
         else:
-            query = self._two_periods(request.period, request.compare_with)
+            sql = self._one(self._side) if self._earlier is None else self._two(self._side, self._earlier)
         ordered = f"\nORDER BY {', '.join(self._order())}" if self._labels else ""
         # One row more than asked, to notice that the result was cut off.
-        return Query(f"{query.sql}{ordered}\nLIMIT {request.limit + 1}", query.values)
+        return f"{sql}{ordered}\nLIMIT {request.limit + 1}"
 
     def _order(self) -> list[str]:
         """The dimensions come last, so equal values are in the same order every time."""
@@ -47,39 +64,72 @@ class Compiler:
         order = [str(position + 1) for position in range(len(self._labels))]
         if request.sort_by:
             column = _find_metric(request.sort_by, self._model).column
-            if request.sort_by_change and request.compare_with:
+            if request.sort_by_change and self._earlier:
                 column = f"{column}_change"
             direction = "DESC" if request.sort_order == "highest_first" else "ASC"
             order.insert(0, f'"{column}" {direction} NULLS LAST')
         return order
 
-    def _one_period(self, period: Period) -> Query:
+    def _one(self, side: Side) -> str:
         names = [f'{sql} AS "{label}"' for sql, label in zip(self._dimensions, self._labels, strict=True)]
-        names += [f'{_formula(metric)} AS "{metric.column}"' for metric in self._metrics]
+        month = self._column(self._month) if self._month else None
+        groups = [name for name in self._dimensions if name != month]
+        names += [f'{_formula(metric, groups)} AS "{metric.column}"' for metric in self._metrics]
         lines = [
             f"SELECT {', '.join(names)}",
-            f"FROM {SCHEMA}.{self._fact} AS {self._fact}",
-            *(f"JOIN {SCHEMA}.{name} AS {name} ON {_on(self._links[name])}" for name in self._joined),
-            f"WHERE {' AND '.join([f'{self._day_column()} BETWEEN %s AND %s', *self._conditions])}",
+            f"FROM {self._table(self._fact, side)}",
+            *(f"JOIN {self._table(name, side)} ON {_on(self._links[name])}" for name in self._joined),
+            f"WHERE {' AND '.join([self._days(side.period), *self._conditions])}",
         ]
         if self._dimensions:
             lines.append(f"GROUP BY {', '.join(self._dimensions)}")
-        values = [value for item in self._request.filters for value in item.values]
-        return Query("\n".join(lines), [period.start, period.end, *values])
+        return "\n".join(lines)
 
-    def _two_periods(self, period: Period, other: Period) -> Query:
-        """Calculate both periods, then the change. A channel that is missing in one of them still shows."""
-        current, earlier = self._one_period(period), self._one_period(other)
+    def _months(self, side: Side, month: str) -> str:
+        """Month over month: read one month more, so that the first one has a month to look back at, then leave it out."""
+        start = side.period.start
+        with_one_more = Period(start=(start - dt.timedelta(days=1)).replace(day=1), end=side.period.end)
+        label = self._labels[self._dimensions.index(self._column(month))]
+        return (
+            f"WITH months AS (\n{self._one(Side(with_one_more, side.version))}\n)\n"
+            f'SELECT * FROM months\nWHERE "{label}" >= {literal(start)}'
+        )
+
+    def _month_field(self) -> str | None:
+        """The field to group by when a metric looks a month back. Such a metric needs whole months."""
+        months = [month for metric in self._metrics if (month := metric.month)]
+        if not months:
+            return None
+        if self._earlier or self._request.compare_with or self._request.compare_as_of:
+            raise BadRequest(
+                "A month-over-month metric already compares. Leave out compare_with and compare_as_of"
+            )
+        period = self._request.period
+        if period.start.day != 1 or (period.end + dt.timedelta(days=1)).day != 1:
+            raise BadRequest(
+                f"A month-over-month metric needs whole months, and {period} is not. Use compare_with instead"
+            )
+        if any(item.field.startswith(f"{months[0].table}.") for item in self._request.filters):
+            raise BadRequest(f"Choose the months with period, not with a filter on {months[0].table}")
+        return f"{months[0].table}.{months[0].name}"
+
+    def _table(self, name: str, side: Side) -> str:
+        return self._model.datasets[name].at(side.version)
+
+    def _days(self, period: Period) -> str:
+        return f"{self._day_column()} BETWEEN {literal(period.start)} AND {literal(period.end)}"
+
+    def _two(self, side: Side, other: Side) -> str:
+        """Calculate both sides, then the change. A channel that is missing in one of them still shows."""
         columns = [f'"{label}"' for label in self._labels]
         for metric in self._metrics:
-            columns += _comparison(metric, period, other)
+            columns += _comparison(metric, side.period, other.period)
         keys = ", ".join(f'"{label}"' for label in self._labels)
         join = f"FULL JOIN earlier USING ({keys})" if self._labels else "CROSS JOIN earlier"
-        sql = (
-            f"WITH this AS (\n{current.sql}\n), earlier AS (\n{earlier.sql}\n)\n"
+        return (
+            f"WITH this AS (\n{self._one(side)}\n), earlier AS (\n{self._one(other)}\n)\n"
             f"SELECT {', '.join(columns)}\nFROM this {join}"
         )
-        return Query(sql, current.values + earlier.values)
 
     def _column(self, name: str) -> str:
         """Check a dataset.field name, and remember that its table must be joined."""
@@ -96,12 +146,12 @@ class Compiler:
     def _condition(self, item: Filter) -> str:
         operator = OPERATORS[item.operator]
         if operator in ("IN", "NOT IN"):
-            marks = f"({', '.join(['%s'] * len(item.values))})"
+            value = f"({', '.join(map(literal, item.values))})"
         elif len(item.values) == 1:
-            marks = "%s"
+            value = literal(item.values[0])
         else:
             raise BadRequest(f"{item.operator} takes one value")
-        return f"{self._column(item.field)} {operator} {marks}"
+        return f"{self._column(item.field)} {operator} {value}"
 
     def _day_column(self) -> str:
         for name, link in self._links.items():
@@ -110,17 +160,22 @@ class Compiler:
         raise BadRequest(f"{self._fact} has no link to a calendar")
 
 
+def literal(value: Value | dt.date) -> str:
+    """A value as SQL text. Doubling the quotes is all that DuckDB needs: a backslash means nothing there."""
+    return str(value) if isinstance(value, int | float) else "'" + str(value).replace("'", "''") + "'"
+
+
 def _find_metric(name: str, model: SemanticModel) -> Metric:
     if name not in model.metrics:
         raise BadRequest(f"Unknown metric '{name}'. Available: {list(model.metrics)}")
     return model.metrics[name]
 
 
-def _formula(metric: Metric) -> str:
-    sql = metric.expression.sql.replace("%", "%%")  # psycopg reads a single % as a placeholder
+def _formula(metric: Metric, groups: list[str]) -> str:
+    sql = metric.split_by(groups) if metric.month else metric.expression.sql
     if metric.is_percentage:
         return f"100.0 * ({sql})"
-    return sql if metric.is_ratio else f"COALESCE({sql}, 0)"  # no visits at all is 0 visits
+    return sql if metric.is_ratio or metric.month else f"COALESCE({sql}, 0)"  # no visits at all is 0 visits
 
 
 def _comparison(metric: Metric, period: Period, other: Period) -> list[str]:

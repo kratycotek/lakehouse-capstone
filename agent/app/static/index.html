@@ -85,7 +85,7 @@ main { max-width: 820px; margin: 0 auto; padding: 32px 20px 180px; }
   margin-left: auto; width: fit-content; max-width: 80%; background: var(--tint);
   padding: 10px 16px; border-radius: 16px 16px 4px 16px; overflow-wrap: anywhere;
 }
-.a { margin-top: 18px; display: grid; gap: 14px; }
+.a { margin-top: 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 /* Messages sent while the answer was being worked on, which steered it */
 .followups { display: grid; gap: 6px; justify-items: end; }
 .followups .q { font-size: 15px; padding: 7px 14px; border-radius: 14px 14px 4px 14px; }
@@ -173,7 +173,7 @@ main { max-width: 820px; margin: 0 auto; padding: 32px 20px 180px; }
 .chart path[data-tip] { cursor: pointer; outline: none; }
 .chart path[data-tip]:hover, .chart path[data-tip]:focus-visible { opacity: 0.85; }
 .chart .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 14px 0; font-size: 13px; color: var(--ink-soft); }
-.chart .legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chart .legend span { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
 .viztip { position: fixed; z-index: 50; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line);
   border-radius: 8px; padding: 7px 10px; font-size: 13px; box-shadow: 0 4px 16px rgb(0 0 0 / 0.12); font-variant-numeric: tabular-nums; }
 .viztip .tt { color: var(--ink-faint); margin-bottom: 3px; }
@@ -198,6 +198,9 @@ table.rows .num { text-align: right; }
 .limit.allowed_warning .meter span { background: var(--warn); }
 .limit.rejected .meter span { background: var(--bad); }
 .limit time { color: var(--ink-faint); font-size: 12px; }
+.evidence { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.evidence + .evidence { margin-top: 8px; padding-top: 18px; border-top: 1px solid var(--line); }
+.evidence > h4 { margin: 0; }
 .warnings ul { margin: 4px 0 0; padding-left: 1.2em; }
 
 /* Footer under an answer */
@@ -252,6 +255,17 @@ pre.sql, pre.code {
   margin: 0; padding: 12px 14px; font-family: var(--mono); font-size: 12.5px; line-height: 1.55;
   white-space: pre-wrap; background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
 }
+
+.sqlbox { position: relative; }
+.copysql { position: absolute; top: 8px; right: 8px; padding: 2px 10px; font-size: 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink-soft); cursor: pointer; }
+.copysql:hover { background: var(--tint); }
+.sql-keyword { color: var(--s1); }
+.sql-function { color: var(--s7); }
+.sql-string { color: var(--ok); }
+.sql-number { color: var(--s2); }
+.sql-comment { color: var(--ink-faint); }
+.sql-column { cursor: help; border-bottom: 1px dotted var(--axis); }
+.sql-hint { margin-left: 5px; padding: 0 5px; border-radius: 4px; background: var(--tint); color: var(--ink-faint); font-size: 10px; user-select: none; }
 
 /* Composer */
 .composer { position: fixed; inset: auto 0 0; padding: 14px 20px 22px; background: linear-gradient(transparent, var(--bg) 28%); }
@@ -325,6 +339,7 @@ textarea::placeholder { color: var(--ink-faint); }
 </div>
 <div class="sr-only" id="status" role="status" aria-live="polite"></div>
 
+<script src="/static/sql.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const chat = $("chat"), input = $("input"), send = $("send"), msglist = $("msglist");
@@ -337,15 +352,6 @@ function freshChatId() {
   return id;
 }
 let chatId = (() => { try { return sessionStorage.getItem("chat"); } catch { return null; } })() || freshChatId();
-
-/** Identify this browser as the chats' owner, without asking anyone to type a name. */
-const user = (() => {
-  try {
-    let id = localStorage.getItem("owner");
-    if (!id) localStorage.setItem("owner", (id = crypto.randomUUID()));
-    return id;
-  } catch { return crypto.randomUUID(); }
-})();
 
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -384,6 +390,7 @@ function prose(text) {
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONEY = /revenue|value|usd/i;
 const WORDS = { pct: "%", usd: "(USD)" };
 function label(col) {
   const s = col.split("_").map((w) => WORDS[w.toLowerCase()] ?? w).join(" ");
@@ -395,7 +402,7 @@ function fmt(v, col = "") {
   if (isMonth(v, col)) return MONTHS[v - 1];
   if (typeof v !== "number") return String(v);
   if (/pct|percent|%/i.test(col)) return v.toFixed(2) + "%";
-  if (Math.abs(v) >= 1000) return v.toLocaleString("en-US", { maximumFractionDigits: 0 });
+  if (!Number.isInteger(v) && MONEY.test(col)) return v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return v.toLocaleString("en-US", { maximumFractionDigits: 2 });
 }
 const trim = (s) => s.replace(/\.0$/, "");
@@ -671,6 +678,38 @@ function summary(ans, live, done) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+/** One query behind the answer: its chart, its rows, and the SQL that found them. */
+function evidenceHtml(node, table, i) {
+  const all = node._allRows?.has(i), sql = node._openSql?.has(i);
+  const parts = [];
+  if (table.title) parts.push(`<h4>${escapeHtml(table.title)}</h4>`);
+  if (table.rows.length && table.chart) {
+    const { x, y, title, partial_last } = table.chart;
+    const xName = escapeHtml(label(x).replace(/^[A-Z][a-z]/, (c) => c.toLowerCase()));
+    const note = partial_last ? `<span class="note">· last ${xName} not complete yet</span>` : "";
+    const name = table.title ? "" : escapeHtml(title) || `${escapeHtml(label(y[0]))} by ${xName}`; // one title is enough
+    parts.push(`<div class="card chart">${name || note ? `<h4>${name}${note}</h4>` : ""}${chartSvg(table.rows, table.chart, node.clientWidth || 640)}</div>`);
+  }
+  if (table.rows.length) {
+    const more = table.rows.length > 6 && !all;
+    parts.push(`<div class="card">${tableHtml(table.rows, all ? table.rows.length : 6)}${more ? `<button type="button" class="more" data-table="${i}">Show all ${table.rows.length} rows</button>` : ""}</div>`);
+  }
+  if (table.note) parts.push(`<div class="meta">${escapeHtml(table.note)}</div>`);
+  parts.push(`<div class="meta">${escapeHtml(table.basis)}<span>·</span><button type="button" class="showsql" data-table="${i}" aria-expanded="${Boolean(sql)}">${sql ? "Hide SQL" : "Show SQL"}</button></div>`);
+  if (sql) {
+    const copy = `<button type="button" class="copysql" data-table="${i}">Copy</button>`;
+    parts.push(`<div class="sqlbox">${copy}<pre class="sql">${sqlHtml(table.sql, table.columns || {}, escapeHtml)}</pre></div>`);
+  }
+  return `<section class="evidence">${parts.join("")}</section>`;
+}
+
+/** Open or close table i in this set, and draw the turn again. */
+function toggle(turn, name, i) {
+  const open = (turn[name] ??= new Set());
+  open.has(i) ? open.delete(i) : open.add(i);
+  draw(turn, ...turn._last);
+}
+
 /** Draw one Answer into its turn; empty fields draw nothing. */
 function draw(node, ans, live, elapsed) {
   const done = Boolean(ans.text);
@@ -718,16 +757,7 @@ function draw(node, ans, live, elapsed) {
   if (ans.text) parts.push(`<div class="text">${markdown(ans.text)}</div>`);
   if (ans.definitions.length) parts.push(`<div class="defs"><span>Definitions used</span>${ans.definitions.map((d) => `<span class="pill">${inline(d)}</span>`).join("")}</div>`);
   if (ans.choices.length && done) parts.push(`<div class="choices">${ans.choices.map((c) => `<button type="button" data-choice="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join("")}</div>`);
-  if (done && ans.rows?.length && ans.chart) {
-    const xName = escapeHtml(label(ans.chart.x).replace(/^[A-Z][a-z]/, (c) => c.toLowerCase()));
-    const note = ans.chart.partial_last ? `<span class="note">· last ${xName} not complete yet</span>` : "";
-    const title = ans.chart.title ? escapeHtml(ans.chart.title) : `${escapeHtml(label(ans.chart.y[0]))} by ${xName}`;
-    parts.push(`<div class="card chart"><h4>${title}${note}</h4>${chartSvg(ans.rows, ans.chart, node.clientWidth || 640)}</div>`);
-  }
-  if (done && ans.rows?.length) {
-    const limit = node.dataset.all ? ans.rows.length : 6;
-    parts.push(`<div class="card">${tableHtml(ans.rows, limit)}${ans.rows.length > 6 && !node.dataset.all ? `<button type="button" class="more">Show all ${ans.rows.length} rows</button>` : ""}</div>`);
-  }
+  if (done) parts.push(...ans.tables.map((table, i) => evidenceHtml(node, table, i)));
   if (done) {
     const meta = [];
     const toolSteps = ans.steps.filter(isTool).length;
@@ -739,10 +769,7 @@ function draw(node, ans, live, elapsed) {
     const used = ans.usage ? ans.usage.input_tokens + (ans.usage.cache_read_tokens || 0) + (ans.usage.cache_write_tokens || 0) + ans.usage.output_tokens : 0;
     if (used) meta.push(`<button type="button" class="showusage">${tokens(used)} tokens ${node.dataset.usage ? "⌃" : "⌄"}</button>`);
     if (ans.trace_url) meta.push(`<a href="${escapeHtml(ans.trace_url)}" target="_blank" rel="noopener">Open trace</a>`);
-    if (ans.sql) meta.push(`<button type="button" class="showsql">${node.dataset.sql ? "Hide SQL" : "Show SQL"}</button>`);
-    if (ans.basis) parts.push(`<div class="meta">${escapeHtml(ans.basis)}</div>`);
     if (meta.length) parts.push(`<div class="meta">${meta.join("<span>·</span>")}</div>`);
-    if (ans.sql && node.dataset.sql) parts.push(`<pre class="sql">${escapeHtml(ans.sql)}</pre>`);
     if (used && node.dataset.usage) parts.push(usageHtml(ans));
   }
   node.innerHTML = parts.join("");
@@ -767,9 +794,15 @@ chat.addEventListener("click", (e) => {
     trail.querySelector("button").setAttribute("aria-expanded", open);
     return;
   }
-  if (e.target.closest(".more")) { turn.dataset.all = "1"; draw(turn, ...turn._last); return; }
+  const more = e.target.closest(".more"), sql = e.target.closest(".showsql");
+  if (more) { toggle(turn, "_allRows", Number(more.dataset.table)); return; }
+  if (sql) { toggle(turn, "_openSql", Number(sql.dataset.table)); return; }
+  const copy = e.target.closest(".copysql");
+  if (copy) {
+    navigator.clipboard.writeText(turn._last[0].tables[Number(copy.dataset.table)].sql).then(() => { copy.textContent = "Copied"; });
+    return;
+  }
   if (e.target.closest(".showusage")) { if (turn.dataset.usage) delete turn.dataset.usage; else turn.dataset.usage = "1"; draw(turn, ...turn._last); return; }
-  if (e.target.closest(".showsql")) { turn.dataset.sql ? delete turn.dataset.sql : (turn.dataset.sql = "1"); draw(turn, ...turn._last); return; }
   const choice = e.target.closest("[data-choice]");
   if (choice && !busy) ask(choice.dataset.choice);
 });
@@ -782,7 +815,7 @@ function showEmpty() {
 async function* liveAnswers(question, signal) {
   const res = await fetch("/api/ask", {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question, chat_id: chatId, user }), signal,
+    body: JSON.stringify({ question, chat_id: chatId }), signal,
   });
   if (!res.ok) throw new Error(`The server answered ${res.status} ${res.statusText}. Check the terminal running the app for the error, then ask again.`);
   const reader = res.body.getReader(), decoder = new TextDecoder();
@@ -862,7 +895,7 @@ const when = (iso) => iso ? new Date(iso).toLocaleString([], { dateStyle: "mediu
 
 /** List this browser's chats in the drawer, marking the one on screen. */
 async function refreshChats() {
-  const list = await api(`/api/chats?user=${encodeURIComponent(user)}`).catch(() => []);
+  const list = await api("/api/chats").catch(() => []);
   $("chatitems").innerHTML = list.length
     ? list.map((c) => `<div class="chatitem${c.chat_id === chatId ? " current" : ""}">`
         + `<button type="button" class="open" data-open="${escapeHtml(c.chat_id)}"><span class="title">${escapeHtml(c.title)}</span>`
@@ -874,7 +907,7 @@ async function refreshChats() {
 /** Draw a saved chat's turns and carry on in it; false when the server has no such chat. */
 async function openChat(id) {
   let saved;
-  try { saved = await api(`/api/chats/${encodeURIComponent(id)}?user=${encodeURIComponent(user)}`); }
+  try { saved = await api(`/api/chats/${encodeURIComponent(id)}`); }
   catch { return false; }
   chatId = id;
   try { sessionStorage.setItem("chat", id); } catch {}
@@ -890,7 +923,7 @@ async function forkChat(id) {
   if (busy) return;
   try {
     const copy = await api(`/api/chats/${encodeURIComponent(id)}/fork`, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user }),
+      method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
     });
     await openChat(copy.chat_id);
     $("status").textContent = "Forked into a new chat.";
@@ -955,7 +988,7 @@ async function followUp(message) {
   if (!node) return;
   (node._sent ??= []).push(message);
   if (node._last) draw(node, ...node._last);
-  const res = await post(chatPath("follow-up"), { user, message }).catch(() => null);
+  const res = await post(chatPath("follow-up"), { message }).catch(() => null);
   if (res?.ok) { $("status").textContent = "Sent: the agent takes it in at its next step."; return; }
   node._sent.pop();
   if (res?.status === 422) {
@@ -979,7 +1012,7 @@ async function stopAnswer() {
   if (!busy) return;
   $("status").textContent = "Stopping…";
   if (liveNode) liveNode._queued = [];
-  await post(chatPath("stop"), { user }).catch(() => {});
+  await post(chatPath("stop"), {}).catch(() => {});
 }
 
 $("form").addEventListener("submit", (e) => {

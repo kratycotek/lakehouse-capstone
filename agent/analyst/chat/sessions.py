@@ -19,7 +19,10 @@ from pydantic import BaseModel, TypeAdapter
 from analyst.reply.insights import session_usage
 from app.contract import Answer, Usage
 
-RELOADED = "The data or its definitions changed since this chat began, so I started it afresh."
+RELOADED = (
+    "The data, its definitions or this assistant changed since this chat began, so I started it afresh. "
+    + "I no longer know the earlier answers above."
+)
 FACT_LENGTH = 300
 UNTITLED = "Untitled chat"
 
@@ -65,7 +68,7 @@ class Saved(BaseModel):
     ) -> "Saved":
         """The chat after this answer: its session, usage so far, title, and the answer as a fact if a query backs it."""
         facts = self.facts
-        if turn.sql and not turn.blocked:
+        if turn.tables and not turn.blocked and not turn.withheld:
             facts = [*facts, f"{question} -> {turn.text[:FACT_LENGTH]}"][-facts_kept:]
         return self.model_copy(
             update={

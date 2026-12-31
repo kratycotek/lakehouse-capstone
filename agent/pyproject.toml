@@ -5,9 +5,11 @@ description = "Answers business questions, with every metric taken from the Ossi
 requires-python = "==3.12.*"
 dependencies = [
     "claude-agent-sdk==0.2.205",
+    "duckdb==1.5.6",
     "fastapi==0.162.0",
     "psycopg[binary]==3.3.7",
     "pydantic==2.14.2",
+    "pytz>=2026.6", # DuckDB needs it for times with a time zone
     "pyyaml==6.0.5",
     "sqlglot==30.41.0",
     "uvicorn[standard]==0.54.0",
@@ -36,6 +38,8 @@ extend-select = ["I", "TID252"]
 ban-relative-imports = "all"
 
 [tool.basedpyright]
+typeCheckingMode = "all"
+failOnWarnings = true
 include = ["."] # without this, it takes the settings of the project above
 
 [tool.pytest.ini_options]
