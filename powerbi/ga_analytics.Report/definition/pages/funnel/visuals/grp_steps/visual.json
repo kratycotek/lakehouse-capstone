@@ -1,0 +1,17 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "grp_steps",
+  "position": {
+    "x": 0.0,
+    "y": 352,
+    "z": 2800,
+    "height": 482,
+    "width": 1221.3,
+    "tabOrder": 2800
+  },
+  "visualGroup": {
+    "displayName": "Visits at each step",
+    "groupMode": "ScaleMode"
+  },
+  "parentGroupName": "grp_funnel"
+}

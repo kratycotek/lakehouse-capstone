@@ -3,17 +3,17 @@
   "name": "rates",
   "position": {
     "x": 0.0,
-    "y": 352,
+    "y": 0,
     "z": 2800,
     "height": 482,
     "width": 1221.3,
     "tabOrder": 2800
   },
   "visual": {
-    "visualType": "tableEx",
+    "visualType": "pivotTable",
     "query": {
       "queryState": {
-        "Values": {
+        "Rows": {
           "projections": [
             {
               "field": {
@@ -28,8 +28,29 @@
               },
               "queryRef": "dim_channel.channel",
               "nativeQueryRef": "Channel",
-              "displayName": "Channel"
-            },
+              "displayName": "Channel",
+              "active": true
+            }
+          ],
+          "fieldParameters": [
+            {
+              "parameterExpr": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Split"
+                    }
+                  },
+                  "Property": "Split"
+                }
+              },
+              "index": 0,
+              "length": 1
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
             {
               "field": {
                 "Measure": {
@@ -429,6 +450,64 @@
             "metadata": "fct_sessions.sessions"
           }
         }
+      ],
+      "rowHeaders": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#333333'"
+                    }
+                  }
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "showExpandCollapseButtons": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTotals": [
+        {
+          "properties": {
+            "rowSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "columnSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
       ]
     },
     "visualContainerObjects": {
@@ -445,7 +524,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Visits at each step, by channel'"
+                  "Value": "'Visits at each step'"
                 }
               }
             },
@@ -639,7 +718,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Read a row from left to right to see where a channel loses its visits.'"
+                  "Value": "'Read a row from left to right to see where a channel, device or country loses its visits.'"
                 }
               }
             }
@@ -672,7 +751,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Read a row from left to right to see where a channel loses its visits.'"
+                  "Value": "'Read a row from left to right to see where a channel, device or country loses its visits.'"
                 }
               }
             }
@@ -740,5 +819,5 @@
       }
     ]
   },
-  "parentGroupName": "grp_funnel"
+  "parentGroupName": "grp_steps"
 }
