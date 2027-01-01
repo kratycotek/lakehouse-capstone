@@ -26,7 +26,7 @@ NOT_A_FIGURE = re.compile(
             r"\b\d{1,2}:\d{2}(?: \+\d{4})?",
             r"\b(?:gold|versions?) \d+(?:(?:,| and|, and) \d+)*",
             r"\b\d+ (?:older )?versions?\b",
-            r"\b\d+ days(?: \D{1,30} \d+(?=[.,;)]|$))?",
+            r"\b\d+ days(?:\D{1,30}\d+(?=[.,;)]|$))?",
             r"\b(?:top|more than|at least|over|under|fewer than) \d+\b",
         ]
     )

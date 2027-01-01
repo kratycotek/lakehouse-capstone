@@ -583,7 +583,7 @@ table Report
 				VAR usual = CALCULATE([order_lines_per_100_views], REMOVEFILTERS(dim_product))
 				RETURN IF(SELECTEDVALUE(Gap[Gap], "Never bought") = "Never bought",
 				    IF([product_views] > 0 && [units_sold] = 0, 1),
-				    IF([units_sold] > 0 && [product_views] >= 100 && [order_lines_per_100_views] < usual / 2, 1))
+				    IF([units_sold] > 0 && [product_views] >= 100 && DIVIDE(100 * [order_lines], [product_views]) < usual / 2, 1))
 		formatString: 0
 		displayFolder: Products
 		lineageTag: 7a7eab87-1f16-52f5-916b-52f1fa567578

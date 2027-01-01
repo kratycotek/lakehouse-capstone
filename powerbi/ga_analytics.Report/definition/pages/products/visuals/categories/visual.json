@@ -514,7 +514,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'A longer views bar means more attention than sales. Click a category to filter both product tables.'"
+                  "Value": "'A longer views bar means more attention than sales. In small categories, missing views can change that. Click a category to filter both product tables.'"
                 }
               }
             }
@@ -547,7 +547,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'A longer views bar means more attention than sales. Click a category to filter both product tables.'"
+                  "Value": "'A longer views bar means more attention than sales. In small categories, missing views can change that. Click a category to filter both product tables.'"
                 }
               }
             }

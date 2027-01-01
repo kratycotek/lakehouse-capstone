@@ -102,8 +102,8 @@
                 }
               },
               "queryRef": "fct_sessions.order_lines_per_100_views",
-              "nativeQueryRef": "Order lines per 100 quick views",
-              "displayName": "Order lines per 100 quick views"
+              "nativeQueryRef": "Sold per 100 quick views",
+              "displayName": "Sold per 100 quick views"
             }
           ]
         }
@@ -639,7 +639,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Order lines / Quick views x 100. It can be above 100, because Google doesn''t record views on the full product page.'"
+                  "Value": "'Order lines after a quick view in the same visit / Quick views x 100. Google misses many views, so sales without one aren''t counted here.'"
                 }
               }
             }
@@ -672,7 +672,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Order lines / Quick views x 100. It can be above 100, because Google doesn''t record views on the full product page.'"
+                  "Value": "'Order lines after a quick view in the same visit / Quick views x 100. Google misses many views, so sales without one aren''t counted here.'"
                 }
               }
             }

@@ -5,6 +5,7 @@ with totals as (
         sum(product_views) as product_views,
         sum(add_to_carts) as add_to_carts,
         sum(purchase_lines) as purchase_lines,
+        sum(purchase_lines_after_view) as purchase_lines_after_view,
         sum(units_sold) as units_sold,
         sum(product_revenue_usd) as product_revenue_usd
     from {{ ref('fct_product_events') }}
@@ -18,6 +19,7 @@ with totals as (
         sum(product_views),
         sum(add_to_carts),
         sum(purchase_lines),
+        sum(purchase_lines_after_view),
         sum(units_sold),
         sum(product_revenue_usd)
     from {{ ref('agg_product_daily') }}

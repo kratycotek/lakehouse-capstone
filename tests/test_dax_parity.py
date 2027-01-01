@@ -62,8 +62,8 @@ def con():
                 con.execute(f"INSERT INTO fct_sessions VALUES ({', '.join('?' * len(row))})", row)
     con.execute("""
         CREATE TABLE agg_product_daily AS SELECT * FROM (VALUES
-            ('all', 100, 7, 3, 5, 61.5), ('all', 11, 2, 1, 1, 9.99), ('no views', 0, 0, 2, 4, 20.0)
-        ) AS t (part, product_views, add_to_carts, purchase_lines, units_sold, product_revenue_usd)""")
+            ('all', 100, 7, 3, 2, 5, 61.5), ('all', 11, 2, 1, 1, 1, 9.99), ('no views', 0, 0, 2, 0, 4, 20.0)
+        ) AS t (part, product_views, add_to_carts, purchase_lines, purchase_lines_after_view, units_sold, product_revenue_usd)""")
     return con
 
 

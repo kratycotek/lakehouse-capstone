@@ -487,10 +487,11 @@ def _funnel() -> list[Measure]:
 
 
 def _products() -> list[Measure]:
+    # Decision 35: many sales have no recorded view. So a product is only "rarely bought" if all its sales together are still too few.
     gap = f"""VAR usual = CALCULATE([order_lines_per_100_views], REMOVEFILTERS(dim_product))
         RETURN IF(SELECTEDVALUE(Gap[Gap], "Never bought") = "Never bought",
             IF([product_views] > 0 && [units_sold] = 0, 1),
-            IF([units_sold] > 0 && [product_views] >= {MIN_VIEWS} && [order_lines_per_100_views] < usual / 2, 1))"""
+            IF([units_sold] > 0 && [product_views] >= {MIN_VIEWS} && DIVIDE(100 * [order_lines], [product_views]) < usual / 2, 1))"""
     title = f"""IF(SELECTEDVALUE(Gap[Gap], "Never bought") = "Never bought", "Viewed, never bought in this period",
             "Viewed, rarely bought in this period (at least {MIN_VIEWS} views, under half the usual sales per view)")"""
     # Decision 11: that day also repeats order amounts, so the two causes can't be split here.

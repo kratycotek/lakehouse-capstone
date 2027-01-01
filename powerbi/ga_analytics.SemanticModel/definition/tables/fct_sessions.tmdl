@@ -242,7 +242,7 @@ table fct_sessions
 
 		annotation OssieAIContext = {"synonyms": ["abandonment"]}
 
-	/// Times a product was opened in the quick view. Google doesn't record views on a product's full page, so the real number is higher.
+	/// Times a product was opened in the quick view. Google doesn't record views on a product's full page and seems to miss others, so the real number is higher.
 	measure product_views = SUM('agg_product_daily'[product_views])
 		formatString: #,0
 		displayFolder: Products
@@ -290,8 +290,8 @@ table fct_sessions
 
 		annotation OssieAIContext = {"synonyms": ["products ordered"]}
 
-	/// Order lines per 100 quick views. Not a conversion rate, because views on a product's full page aren't recorded. Compare by dim_product.parent_sku or product_page, never by product_sku.
-	measure order_lines_per_100_views = DIVIDE(100 * SUM(agg_product_daily[purchase_lines]), SUM(agg_product_daily[product_views]))
+	/// Order lines per 100 quick views. Counts only products opened in the quick view earlier in the same visit, because many sales have no recorded view. Compare by dim_product.parent_sku or product_page, never by product_sku.
+	measure order_lines_per_100_views = DIVIDE(100 * SUM(agg_product_daily[purchase_lines_after_view]), SUM(agg_product_daily[product_views]))
 		formatString: #,0.0
 		displayFolder: Products
 		lineageTag: ae817900-1014-5843-bbd4-99e8f87925c4

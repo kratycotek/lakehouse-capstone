@@ -240,6 +240,11 @@ datasets:
         datatype: Integer
         description: "Order lines. One order can have several."
         extended_metadata: {hidden: true}
+      - name: purchase_lines_after_view
+        expression: {sql: purchase_lines_after_view}
+        datatype: Integer
+        description: "Order lines with a recorded quick view of the product earlier in the same visit."
+        extended_metadata: {hidden: true}
       - name: units_sold
         expression: {sql: units_sold}
         datatype: Integer
@@ -480,7 +485,7 @@ metrics:
           expression: DIVIDE(SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart] && NOT(fct_sessions[has_purchase]), fct_sessions[visits], 0)), SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart], fct_sessions[visits], 0)))
 
   - name: product_views
-    description: Times a product was opened in the quick view. Google doesn't record views on a product's full page, so the real number is higher.
+    description: Times a product was opened in the quick view. Google doesn't record views on a product's full page and seems to miss others, so the real number is higher.
     ai_context: {synonyms: [product page views]}
     extended_metadata: {group_labels: [Products]}
     nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0'}}]
@@ -508,15 +513,15 @@ metrics:
     expression: {sql: SUM(agg_product_daily.purchase_lines)}
 
   - name: order_lines_per_100_views
-    description: Order lines per 100 quick views. Not a conversion rate, because views on a product's full page aren't recorded. Compare by dim_product.parent_sku or product_page, never by product_sku.
+    description: Order lines per 100 quick views. Counts only products opened in the quick view earlier in the same visit, because many sales have no recorded view. Compare by dim_product.parent_sku or product_page, never by product_sku.
     ai_context: {synonyms: [sales per view]}
     extended_metadata: {group_labels: [Products]}
     nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0.0'}}]
     expression:
-      sql: 100.0 * SUM(agg_product_daily.purchase_lines) / NULLIF(SUM(agg_product_daily.product_views), 0)
+      sql: 100.0 * SUM(agg_product_daily.purchase_lines_after_view) / NULLIF(SUM(agg_product_daily.product_views), 0)
       nonportable_dialects:
         - dialect: DAX
-          expression: DIVIDE(100 * SUM(agg_product_daily[purchase_lines]), SUM(agg_product_daily[product_views]))
+          expression: DIVIDE(100 * SUM(agg_product_daily[purchase_lines_after_view]), SUM(agg_product_daily[product_views]))
 
   - name: lost_cart_visits
     description: Visits with an add to cart that ended without an order.

@@ -48,17 +48,7 @@ sku_names as (
 ),
 
 by_hand as (
-    select *
-    from (
-        values
-            ('GGOEGBRP037599', 'GGOEGAAX0213'), -- Yoga Mat Purple
-            ('GGOEGBMC073699', 'GGOEGAAX0735'), -- Google Collapsible Duffel Blue
-            ('GGOEGOCB078299', 'GGOEGAAX0781'), -- Google Leather Journal-Black
-            ('GGOEGHPL003214', 'GGOEGAAX0031'), -- Google Stretch Fit Hat M/L Navy
-            ('GGOEGHPL003315', 'GGOEGAAX0031'), -- Google Stretch Fit Hat L/XL Navy
-            ('GGOEAHPJ004314', 'GGOEGAAX0042'), -- Android Stretch Fit Hat M/L
-            ('GGOEAHPJ004415', 'GGOEGAAX0042') -- Android Stretch Fit Hat L/XL
-    ) as pairs (product_sku, parent_sku)
+    {{ matched_by_hand() }}
 ),
 
 -- Every viewed SKU that could be the parent. Step 1 wins over step 2, and so on.
@@ -74,12 +64,9 @@ candidates as (
 
     union all
 
-    -- GGOEGBMB073599 was viewed as GGOEGAAX0735: same four digits, and an X before them
     select skus.product_sku, viewed.product_sku, 3, 'number'
     from skus
-    inner join skus as viewed on substr(skus.product_sku, 9, 4) = substr(viewed.product_sku, 9, 4)
-    where skus.product_sku like 'GGOE%' and length(skus.product_sku) = 14
-        and viewed.product_sku like 'GGOE___X%' and length(viewed.product_sku) = 12
+    inner join skus as viewed on {{ same_number('skus.product_sku', 'viewed.product_sku') }}
 
     union all
 
