@@ -128,6 +128,8 @@ models:
         description: Times it was added to a cart.
       - name: purchase_lines
         description: Order lines. One order can have several.
+      - name: purchase_lines_after_view
+        description: The order lines with a recorded quick view of the product earlier in the same visit. Compare product_views with these (decision 35).
       - name: units_sold
         description: How many were bought.
       - name: product_revenue_usd

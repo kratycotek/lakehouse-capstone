@@ -113,6 +113,15 @@ def test_impressions_and_reloaded_pages_are_not_sales(lake):
     assert found == [("Mug", 0, 0, 1, 2, 26), ("White Shirt", 1, 1, 1, 1, 36)]
 
 
+def test_a_sale_without_a_recorded_view_is_kept_apart(lake):
+    found = lake.rows(
+        "SELECT product_sku, purchase_lines, purchase_lines_after_view FROM gold.ga.fct_product_events"
+        " WHERE purchase_lines = 1 ORDER BY 1"
+    )
+    # The shirt was viewed under another SKU. Nobody opened the mug (decision 35).
+    assert found == [("GGOEGAAQ010415", 1, 1), ("GGOEGDHC0740", 1, 0)]
+
+
 def test_a_full_product_page_counts_as_a_view_of_the_visit(lake):
     found = lake.rows(
         "SELECT visitor_id, has_product_view, has_add_to_cart, has_checkout, has_purchase"

@@ -127,6 +127,7 @@ CI runs the first two on every pull request and looks for secrets in the Git his
 | The shop has three revenues: $522,574.73 by visit, $523,169.73 by order, $523,242.47 by product | We report the first and explain the others ([10](docs/data-decisions.md#10-revenue-is-the-visit-total)) |
 | Google doesn't record a view on a full product page | Those pages count as views now ([19](docs/data-decisions.md#19-a-full-product-page-is-a-view)) |
 | People view one SKU and buy another | We link them. 202 "never bought" products became 21 ([15](docs/data-decisions.md#15-products-are-matched-by-parent)) |
+| Many sales have no recorded view | Sales per view only counts sales after a view. 15 products in February were wrongly "rarely bought" ([35](docs/data-decisions.md#35-some-products-have-too-few-views-and-adds)) |
 | An old run could publish half of a newer one | Every table remembers which run built it ([21](docs/decisions.md#21-gold-is-all-or-nothing)) |
 
 ## Self-reflection

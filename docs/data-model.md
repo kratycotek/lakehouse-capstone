@@ -52,6 +52,7 @@ erDiagram
         int product_views
         int add_to_carts
         int purchase_lines
+        int purchase_lines_after_view
         int units_sold
         decimal product_revenue_usd
     }

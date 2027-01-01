@@ -1,7 +1,7 @@
 # Design decisions
 
 Why we built it like this, what else we could have done, and what breaks if you change it. What the data itself looks like is in
-[data-decisions.md](data-decisions.md) (numbers 3, 7 to 20 and 34).
+[data-decisions.md](data-decisions.md) (numbers 3, 7 to 20, 34 and 35).
 
 ```mermaid
 flowchart TB

@@ -55,6 +55,13 @@ table agg_product_daily
 		isHidden
 		lineageTag: 5d5a6a87-18ea-5fab-aa33-859022d1284d
 
+	/// Order lines with a recorded quick view of the product earlier in the same visit.
+	column purchase_lines_after_view
+		sourceColumn: purchase_lines_after_view
+		dataType: int64
+		isHidden
+		lineageTag: 28eb2510-dad9-5ff2-b80b-9e10fa5af433
+
 	/// Items bought.
 	column units_sold
 		sourceColumn: units_sold

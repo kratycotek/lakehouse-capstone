@@ -1,7 +1,7 @@
 # Data decisions
 
-What the Google Analytics data looks like, and what we did about it. Every table below is the result of the query folded under it, run in BigQuery on
-31 December 2026. "3 days" is 30 November to 2 December 2016, "4 months" is November 2016 to February 2017.
+What the Google Analytics data looks like, and what we did about it. Every table below is the result of the query folded under it, run on 31 December 2026
+or 1 January 2027, in BigQuery unless it says otherwise. "3 days" is 30 November to 2 December 2016, "4 months" is November 2016 to February 2017.
 
 The numbers skip because code and tests refer to them. The other ones are in [decisions.md](decisions.md).
 
@@ -9,7 +9,7 @@ The numbers skip because code and tests refer to them. The other ones are in [de
 |---|---|
 | Orders and revenue | [9](#9-a-hit-without-an-amount-is-null) · [10](#10-revenue-is-the-visit-total) · [11](#11-product-revenue-keeps-googles-amount) · [12](#12-an-order-id-is-not-an-order) |
 | Channels | [13](#13-we-use-googles-channel) · [14](#14-the-source-is-shown-with-a-note) · [18](#18-paid-comes-from-the-channel) |
-| Products and funnel | [7](#7-the-action-stays-a-code) · [15](#15-products-are-matched-by-parent) · [16](#16-the-category-comes-from-checkout) · [19](#19-a-full-product-page-is-a-view) |
+| Products and funnel | [7](#7-the-action-stays-a-code) · [15](#15-products-are-matched-by-parent) · [16](#16-the-category-comes-from-checkout) · [19](#19-a-full-product-page-is-a-view) · [35](#35-some-products-have-too-few-views-and-adds) |
 | Missing data and dates | [3](#3-missing-text-is-unknown) · [8](#8-page-views-have-no-event-text) · [17](#17-november-to-february) · [20](#20-visits-without-a-landing-page) · [34](#34-a-day-is-googles-day) |
 
 ```mermaid
@@ -18,7 +18,7 @@ flowchart LR
     H1 --> P1[Shirt]
     H2 --> P2[Jacket] & P3[T-shirt]
     V -.- D10([decisions 10, 13, 14, 34])
-    H2 -.- D12([decisions 7, 9, 12, 19, 20])
+    H2 -.- D12([decisions 7, 9, 12, 19, 20, 35])
     P3 -.- D15([decisions 11, 15, 16])
 ```
 
@@ -453,5 +453,93 @@ Google uses Los Angeles time. `session_date` keeps that day, and `started_at_utc
 SELECT COUNT(*) AS visits, COUNTIF(DATE(TIMESTAMP_SECONDS(visitStartTime)) != PARSE_DATE('%Y%m%d', date)) AS other_day_in_utc
 FROM `bigquery-public-data.google_analytics_sample.ga_sessions_*`
 WHERE _TABLE_SUFFIX BETWEEN '20161101' AND '20170228'
+```
+</details>
+
+## 35. Some products have too few views and adds
+
+| Quick view recorded before the purchase | Order lines (4 months) | No "add to cart" recorded |
+|---|---|---|
+| Yes | 7,782 | 53 (0.7%) |
+| No | 3,540 | **2,592 (73%)** |
+
+We found this through one visit on 2 December 2016. It bought a red T-shirt and a grey shirt, and has no "add to cart" for either. Both times the visitor came from
+the page "Shop by brand: Google":
+
+| Times the page was opened | Most products recorded | White T-shirt | Red T-shirt | Grey shirt |
+|---|---|---|---|---|
+| 15,543 | 12 | 15,543 | **0** | **0** |
+
+So when Google misses the add, it usually missed the view too. Our explanation is that products further down a list loaded later, without tracking. We couldn't
+check that against the old website.
+
+Orders and revenue aren't affected, because they come from the purchase. We don't add the missing views or adds ourselves, but we don't compare sales with
+views that were never recorded either. `purchase_lines_after_view` counts an order line only if the product was opened in the quick view earlier in the same visit:
+
+| February 2017 | All order lines | Only after a quick view |
+|---|---|---|
+| Order lines | 2,060 | 1,182 |
+| Per 100 quick views | 9.6 | **5.5** |
+| Products above 100 | 71 of 288 | **0** |
+
+"Rarely bought" in the report gives a product the benefit of the doubt: all its sales together must be under half of the usual 5.5. That list went from 29 products to 14.
+
+It is the same visit, not the same visitor, because gold rebuilds single days and can't look back at earlier ones.
+
+**If you divide all order lines by the views:** Google Sunglasses has 176 sales per 100 views, and the "usual" rate becomes so high that 15 products in February look
+rarely bought only because of other products.
+
+<details><summary>BigQuery: views and adds before a purchase</summary>
+
+```sql
+WITH products AS (
+  SELECT fullVisitorId AS visitor, visitStartTime * 1000 + h.time AS happened_at, h.eCommerceAction.action_type AS action,
+    REGEXP_REPLACE(LOWER(p.v2ProductName), r'[^a-z0-9]', '') AS product, p.productRevenue IS NOT NULL AS bought
+  FROM `bigquery-public-data.google_analytics_sample.ga_sessions_*`, UNNEST(hits) AS h, UNNEST(h.product) AS p
+  WHERE _TABLE_SUFFIX BETWEEN '20161101' AND '20170228' AND h.eCommerceAction.action_type IN ('2', '3', '6') AND p.isImpression IS NULL
+), lines AS (
+  SELECT b.visitor, b.happened_at, b.product, COUNTIF(e.action = '2') > 0 AS quick_view, COUNTIF(e.action = '3') > 0 AS added, COUNT(DISTINCT b.n) AS n
+  FROM (SELECT *, ROW_NUMBER() OVER () AS n FROM products WHERE action = '6' AND bought) AS b
+  LEFT JOIN products AS e ON e.visitor = b.visitor AND e.product = b.product AND e.happened_at <= b.happened_at AND e.action IN ('2', '3')
+  GROUP BY b.visitor, b.happened_at, b.product
+)
+SELECT quick_view, SUM(n) AS lines_sold, SUM(IF(added, 0, n)) AS no_add, ROUND(100 * SUM(IF(added, 0, n)) / SUM(n), 1) AS pct
+FROM lines GROUP BY quick_view ORDER BY quick_view
+```
+Products are matched by name here.
+</details>
+
+<details><summary>BigQuery: the brand page</summary>
+
+```sql
+SELECT COUNT(*) AS opened, MAX(shown) AS most_shown, SUM(tee) AS red_tee, SUM(henley) AS grey_shirt, SUM(white) AS white_tee FROM (
+  SELECT (SELECT COUNTIF(isImpression) FROM UNNEST(h.product)) AS shown,
+    (SELECT COUNTIF(isImpression AND v2ProductName LIKE '%Cotton Short Sleeve Hero Tee Red') FROM UNNEST(h.product)) AS tee,
+    (SELECT COUNTIF(isImpression AND v2ProductName LIKE '%Vintage Henley Grey/Black') FROM UNNEST(h.product)) AS henley,
+    (SELECT COUNTIF(isImpression AND v2ProductName LIKE '%Cotton Short Sleeve Hero Tee White') FROM UNNEST(h.product)) AS white
+  FROM `bigquery-public-data.google_analytics_sample.ga_sessions_*`, UNNEST(hits) AS h
+  WHERE _TABLE_SUFFIX BETWEEN '20161101' AND '20170228' AND h.type = 'PAGE' AND LOWER(h.page.pagePath) = '/google+redesign/shop+by+brand/google')
+WHERE shown > 0
+```
+</details>
+
+<details><summary>DuckDB, on gold: February before and after</summary>
+
+```sql
+WITH products AS (
+  SELECT product_page, sum(product_views) AS views, sum(purchase_lines) AS lines, sum(purchase_lines_after_view) AS after_view
+  FROM gold.ga.agg_product_daily JOIN gold.ga.dim_product USING (product_sku)
+  WHERE session_date BETWEEN '2017-02-01' AND '2017-02-28'
+  GROUP BY product_page
+), usual AS (
+  SELECT sum(lines) / sum(views) AS before, sum(after_view) / sum(views) AS after FROM products
+)
+SELECT sum(lines) AS lines, sum(after_view) AS lines_after_view,
+  round(100 * any_value(usual.before), 1) AS per_100_before, round(100 * any_value(usual.after), 1) AS per_100_after,
+  count(*) FILTER (WHERE lines > 0) AS products_sold,
+  count(*) FILTER (WHERE lines > views) AS above_100_before, count(*) FILTER (WHERE after_view > views) AS above_100_after,
+  count(*) FILTER (WHERE lines > 0 AND views >= 100 AND lines / views < usual.before / 2) AS rarely_before,
+  count(*) FILTER (WHERE lines > 0 AND views >= 100 AND lines / views < usual.after / 2) AS rarely_after
+FROM products, usual
 ```
 </details>

@@ -770,7 +770,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Times a product was opened in the quick view. Google doesn''t record views on a product''s full page.'"
+                  "Value": "'Times a product was opened in the quick view. Google doesn''t record views on a product''s full page, and seems to miss others.'"
                 }
               }
             }
@@ -803,7 +803,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Times a product was opened in the quick view. Google doesn''t record views on a product''s full page.'"
+                  "Value": "'Times a product was opened in the quick view. Google doesn''t record views on a product''s full page, and seems to miss others.'"
                 }
               }
             }
