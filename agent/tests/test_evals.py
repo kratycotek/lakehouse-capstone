@@ -111,3 +111,8 @@ def test_both_halves_of_a_question_must_be_right():
     assert "missing or wrong" in judge(
         asked, [116111.6, 7359], answered("Revenue was $116,111.60, and Office won.", rows=rows)
     )
+
+
+def test_the_length_of_a_month_is_no_invented_figure():
+    assert invented(answered("February has 28 days, January 31.")) == []
+    assert invented(answered("In 28 days there were 31 orders.")) == ["31"]
