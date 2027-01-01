@@ -5,8 +5,12 @@ services:
     image: lakehouse-agent
     restart: unless-stopped
     environment:
-      SERVING_DB_PASSWORD: ${SERVING_DB_PASSWORD} # the read-only login that Power BI uses
+      SERVING_DB_PASSWORD: ${SERVING_DB_PASSWORD} # says which version of gold was released, and with which Ossie file
+      LAKE_READER_DB_PASSWORD: ${LAKE_READER_DB_PASSWORD} # these two only read gold, where every answer comes from
+      LAKE_READER_STORAGE_PASSWORD: ${LAKE_READER_STORAGE_PASSWORD}
       AGENT_DATABASE_HOST: postgres
+      AGENT_STORAGE_ENDPOINT: silo:9000
+      AGENT_TIMEZONE: ${AGENT_TIMEZONE:-UTC} # for "as it was yesterday at 15:00"
       AGENT_DATA_DIR: /data
       HOME: /data # the SDK keeps its conversations here
       CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-} # without it, only the chat doesn't work
@@ -14,9 +18,14 @@ services:
       - agentdata:/data
     ports:
       - "127.0.0.1:8501:8501"
+    networks: [serving] # it can reach PostgreSQL and the storage, but not Airflow or the Iceberg catalog
     depends_on:
       postgres:
         condition: service_healthy
+      postgres-readers:
+        condition: service_completed_successfully
+      silo-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8501/')"]
       interval: 30s
@@ -28,3 +37,6 @@ services:
 volumes:
   agentdata:
     name: lakehouse_agentdata
+
+networks:
+  serving:

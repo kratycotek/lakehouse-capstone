@@ -12,6 +12,7 @@ services:
     ports:
       - "127.0.0.1:9000:9000" # S3 API
       - "127.0.0.1:9001:9001" # web console
+    networks: [default, serving] # "serving" is shared with the agent, which may only read gold
     healthcheck:
       test: ["CMD", "mc", "ready", "local"]
       interval: 10s
@@ -29,6 +30,7 @@ services:
       SILO_ROOT_USER: ${SILO_ROOT_USER}
       SILO_ROOT_PASSWORD: ${SILO_ROOT_PASSWORD}
       SILO_PIPELINE_PASSWORD: ${SILO_PIPELINE_PASSWORD:?SILO_PIPELINE_PASSWORD is not set in .env}
+      LAKE_READER_STORAGE_PASSWORD: ${LAKE_READER_STORAGE_PASSWORD:?LAKE_READER_STORAGE_PASSWORD is not set in .env}
     volumes:
       - ./init.sh:/init.sh:ro
     depends_on:
@@ -38,3 +40,6 @@ services:
 volumes:
   silodata:
     name: lakehouse_silodata
+
+networks:
+  serving:

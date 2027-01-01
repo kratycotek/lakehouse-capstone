@@ -7,8 +7,10 @@ from decimal import Decimal
 import duckdb
 from google.cloud import bigquery
 
+from lakehouse import control
 from lakehouse.bronze.extract import DATASET, MAX_BYTES
 from lakehouse.lake import attach_gold_at, connect
+from lakehouse.period import chosen_period
 
 log = logging.getLogger(__name__)
 
@@ -25,10 +27,18 @@ def reconcile() -> int:
     con = connect()
     version = con.execute("SELECT max(snapshot_id) FROM ducklake_snapshots('gold')").fetchone()[0]
     attach_gold_at(con, version)
+    period, loaded = chosen_period(), control.bronze_batches(con)
+    if not loaded:
+        raise RuntimeError(f"No day of the period {period} is loaded yet")
+    if late := late_days(loaded, control.last_published(con, "checked_gold")):
+        raise RuntimeError(f"Gold doesn't have the latest load of {len(late)} day(s): {', '.join(late[:10])}")
+    # Google says which days there must be, from the first day of the period to our newest one. So a day that we never
+    # loaded is found, and the days after the newest one are simply not there yet.
+    newest = max(loaded)
+    if newest < period.last:
+        log.warning("Loaded until %s. The period goes on until %s", newest, period.last)
     gold = gold_totals(con)
-    if not gold:
-        raise RuntimeError("Gold is empty")
-    rows = compare(google_totals(min(gold), max(gold)), gold)
+    rows = compare(google_totals(period.first, newest), gold)
     store(con, rows)
     if different := [row for row in rows if row[4] != 0]:
         lines = [
@@ -37,6 +47,14 @@ def reconcile() -> int:
         raise RuntimeError(f"{len(different)} difference(s) with BigQuery: " + "; ".join(lines[:10]))
     log.info("Gold version %s equals BigQuery: %s days, %s", version, len(gold), ", ".join(METRICS))
     return version
+
+
+def late_days(loaded: dict[dt.date, str], published: dict[dt.date, control.Version]) -> list[str]:
+    """Return the days that gold built from an older load, or not at all.
+
+    Equal totals can't show this: a corrected day can have the same number of visits and orders.
+    """
+    return [str(day) for day in sorted(loaded) if day not in published or published[day][0] != loaded[day]]
 
 
 def google_totals(first: dt.date, last: dt.date) -> Totals:

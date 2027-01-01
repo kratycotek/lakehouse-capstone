@@ -24,11 +24,20 @@ skus as (
         arg_max(product_category, recorded_at) filter (
             action_type in ('5', '6') and product_category <> 'Unknown' and not starts_with(product_category, '$')
         ) as sales_category,
-        mode(split_part(product_category, '/', 2)) filter (
-            product_category like 'Home/%/%' and product_category not like 'Home/Shop by Brand/%'
-        ) as menu_category,
         count(*) filter (is_view) as views
     from product_rows
+    group by product_sku
+),
+
+-- The most frequent menu of each SKU. Equal counts are decided by name, so a rebuild always gives the same answer.
+menus as (
+    select product_sku, first(menu order by found desc, menu) as menu_category
+    from (
+        select product_sku, split_part(product_category, '/', 2) as menu, count(*) as found
+        from product_rows
+        where product_category like 'Home/%/%' and product_category not like 'Home/Shop by Brand/%'
+        group by all
+    ) as counted
     group by product_sku
 ),
 
@@ -92,12 +101,14 @@ best as (
 with_family as (
     select
         skus.*,
+        menus.menu_category,
         best.parent_sku,
         best.parent_match,
         -- SKUs with the same name belong together. One without a name stays alone.
         case when skus.clean_name = 'unknown' then skus.product_sku else skus.clean_name end as family
     from skus
     left join best using (product_sku)
+    left join menus using (product_sku)
 ),
 
 with_parent as (
@@ -114,6 +125,28 @@ with_parent as (
             'no view'
         ) as parent_match
     from with_family
+),
+
+-- The most frequent category among the sizes and colors of a product page, chosen in the same way
+parent_categories as (
+    select
+        parent_sku,
+        first(category order by found desc, category) filter (kind = 'sales') as sales_category,
+        first(category order by found desc, category) filter (kind = 'menu') as menu_category
+    from (
+        select parent_sku, 'sales' as kind, sales_category as category, count(*) as found
+        from with_parent
+        where sales_category is not null
+        group by all
+
+        union all
+
+        select parent_sku, 'menu', menu_category, count(*)
+        from with_parent
+        where menu_category is not null
+        group by all
+    ) as counted
+    group by parent_sku
 )
 
 select
@@ -121,10 +154,10 @@ select
     product_name,
     -- A product page is never bought itself, so it takes the category of its sizes and colors.
     coalesce(
-        sales_category,
-        mode(sales_category) over (partition by parent_sku),
-        menu_category,
-        mode(menu_category) over (partition by parent_sku),
+        with_parent.sales_category,
+        parent_categories.sales_category,
+        with_parent.menu_category,
+        parent_categories.menu_category,
         'Unknown'
     ) as product_category,
     product_brand,
@@ -136,3 +169,4 @@ select
         product_name
     ) as product_page
 from with_parent
+left join parent_categories using (parent_sku)

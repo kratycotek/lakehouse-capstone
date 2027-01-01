@@ -366,7 +366,7 @@ metrics:
       sql: SUM(CASE WHEN fct_sessions.has_purchase THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(fct_sessions.visits), 0)
       nonportable_dialects:
         - dialect: DAX
-          expression: DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_purchase] = TRUE())), SUM(fct_sessions[visits]))
+          expression: DIVIDE(SUMX(fct_sessions, IF(fct_sessions[has_purchase], fct_sessions[visits], 0)), SUM(fct_sessions[visits]))
 
   - name: average_order_value
     description: Revenue per order in US dollars.
@@ -388,7 +388,7 @@ metrics:
       sql: SUM(CASE WHEN fct_sessions.is_bounce THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(fct_sessions.visits), 0)
       nonportable_dialects:
         - dialect: DAX
-          expression: DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[is_bounce] = TRUE())), SUM(fct_sessions[visits]))
+          expression: DIVIDE(SUMX(fct_sessions, IF(fct_sessions[is_bounce], fct_sessions[visits], 0)), SUM(fct_sessions[visits]))
 
   # The funnel counts every step a visit reached, even if it skipped an earlier one. Decision 19.
   - name: product_view_visits
@@ -400,7 +400,7 @@ metrics:
       sql: SUM(CASE WHEN fct_sessions.has_product_view THEN fct_sessions.visits ELSE 0 END)
       nonportable_dialects:
         - dialect: DAX
-          expression: CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_product_view] = TRUE()))
+          expression: SUMX(fct_sessions, IF(fct_sessions[has_product_view], fct_sessions[visits], 0))
 
   - name: cart_visits
     description: Visits that added a product to the cart.
@@ -411,7 +411,7 @@ metrics:
       sql: SUM(CASE WHEN fct_sessions.has_add_to_cart THEN fct_sessions.visits ELSE 0 END)
       nonportable_dialects:
         - dialect: DAX
-          expression: CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE()))
+          expression: SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart], fct_sessions[visits], 0))
 
   - name: checkout_visits
     description: Visits that reached the checkout.
@@ -422,7 +422,7 @@ metrics:
       sql: SUM(CASE WHEN fct_sessions.has_checkout THEN fct_sessions.visits ELSE 0 END)
       nonportable_dialects:
         - dialect: DAX
-          expression: CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_checkout] = TRUE()))
+          expression: SUMX(fct_sessions, IF(fct_sessions[has_checkout], fct_sessions[visits], 0))
 
   - name: purchase_visits
     description: Visits with at least one order.
@@ -433,7 +433,7 @@ metrics:
       sql: SUM(CASE WHEN fct_sessions.has_purchase THEN fct_sessions.visits ELSE 0 END)
       nonportable_dialects:
         - dialect: DAX
-          expression: CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_purchase] = TRUE()))
+          expression: SUMX(fct_sessions, IF(fct_sessions[has_purchase], fct_sessions[visits], 0))
 
   - name: view_to_cart_rate
     description: Visits with an add to cart, per visit that opened a product. Can be above 100% in small groups, because visits can skip a step.
@@ -444,7 +444,7 @@ metrics:
       sql: SUM(CASE WHEN fct_sessions.has_add_to_cart THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(CASE WHEN fct_sessions.has_product_view THEN fct_sessions.visits ELSE 0 END), 0)
       nonportable_dialects:
         - dialect: DAX
-          expression: DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_product_view] = TRUE())))
+          expression: DIVIDE(SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart], fct_sessions[visits], 0)), SUMX(fct_sessions, IF(fct_sessions[has_product_view], fct_sessions[visits], 0)))
 
   - name: cart_to_checkout_rate
     description: Visits that reached the checkout, per visit with an add to cart. Can be above 100% in small groups.
@@ -455,7 +455,7 @@ metrics:
       sql: SUM(CASE WHEN fct_sessions.has_checkout THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(CASE WHEN fct_sessions.has_add_to_cart THEN fct_sessions.visits ELSE 0 END), 0)
       nonportable_dialects:
         - dialect: DAX
-          expression: DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_checkout] = TRUE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE())))
+          expression: DIVIDE(SUMX(fct_sessions, IF(fct_sessions[has_checkout], fct_sessions[visits], 0)), SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart], fct_sessions[visits], 0)))
 
   - name: checkout_to_purchase_rate
     description: Visits with an order, per visit that reached the checkout. Can be above 100% in small groups.
@@ -466,7 +466,7 @@ metrics:
       sql: SUM(CASE WHEN fct_sessions.has_purchase THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(CASE WHEN fct_sessions.has_checkout THEN fct_sessions.visits ELSE 0 END), 0)
       nonportable_dialects:
         - dialect: DAX
-          expression: DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_purchase] = TRUE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_checkout] = TRUE())))
+          expression: DIVIDE(SUMX(fct_sessions, IF(fct_sessions[has_purchase], fct_sessions[visits], 0)), SUMX(fct_sessions, IF(fct_sessions[has_checkout], fct_sessions[visits], 0)))
 
   - name: cart_abandonment_rate
     description: Share of visits with an add to cart that ended without an order.
@@ -477,7 +477,7 @@ metrics:
       sql: SUM(CASE WHEN fct_sessions.has_add_to_cart AND NOT fct_sessions.has_purchase THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(CASE WHEN fct_sessions.has_add_to_cart THEN fct_sessions.visits ELSE 0 END), 0)
       nonportable_dialects:
         - dialect: DAX
-          expression: DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE()), KEEPFILTERS(fct_sessions[has_purchase] = FALSE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE())))
+          expression: DIVIDE(SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart] && NOT(fct_sessions[has_purchase]), fct_sessions[visits], 0)), SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart], fct_sessions[visits], 0)))
 
   - name: product_views
     description: Times a product was opened in the quick view. Google doesn't record views on a product's full page, so the real number is higher.
@@ -527,7 +527,7 @@ metrics:
       sql: SUM(CASE WHEN fct_sessions.has_add_to_cart AND NOT fct_sessions.has_purchase THEN fct_sessions.visits ELSE 0 END)
       nonportable_dialects:
         - dialect: DAX
-          expression: CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE()), KEEPFILTERS(fct_sessions[has_purchase] = FALSE()))
+          expression: SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart] && NOT(fct_sessions[has_purchase]), fct_sessions[visits], 0))
 
   - name: purchase_visits_without_cart
     description: Visits with an order but no recorded add to cart. They are in the funnel's last step, but not in cart abandonment.
@@ -538,4 +538,367 @@ metrics:
       sql: SUM(CASE WHEN fct_sessions.has_purchase AND NOT fct_sessions.has_add_to_cart THEN fct_sessions.visits ELSE 0 END)
       nonportable_dialects:
         - dialect: DAX
-          expression: CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_purchase] = TRUE()), KEEPFILTERS(fct_sessions[has_add_to_cart] = FALSE()))
+          expression: SUMX(fct_sessions, IF(fct_sessions[has_purchase] && NOT(fct_sessions[has_add_to_cart]), fct_sessions[visits], 0))
+
+  # Month over month, for one calendar month at a time. SQL: group by dim_date.month_start; the window then looks one month back.
+  # Without a month before, there is no change. Rates change in percentage points, everything else also in percent.
+  # tests/test_dax_parity.py checks that each of these uses the formula of its own metric above.
+  - name: sessions_previous_month
+    description: Visits in the month before.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0'}}]
+    expression:
+      sql: >-
+        MAX(SUM(fct_sessions.visits)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(HASONEVALUE(dim_date[month_start]), CALCULATE([sessions], PREVIOUSMONTH(dim_date[date_day])))
+
+  - name: sessions_mom_change
+    description: Change in visits from the month before.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0'}}]
+    expression:
+      sql: >-
+        SUM(fct_sessions.visits) - MAX(SUM(fct_sessions.visits)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(NOT(ISBLANK([sessions_previous_month])), [sessions] - [sessions_previous_month])
+
+  - name: sessions_mom_pct
+    description: Change in visits from the month before, in percent.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '0.0%'}}]
+    expression:
+      sql: >-
+        SUM(fct_sessions.visits) / NULLIF(MAX(SUM(fct_sessions.visits)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING), 0) - 1
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(NOT(ISBLANK([sessions_previous_month])), DIVIDE([sessions] - [sessions_previous_month], [sessions_previous_month]))
+
+  - name: users_previous_month
+    description: Different visitors in the month before.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0'}}]
+    expression:
+      sql: >-
+        MAX(COUNT(DISTINCT fct_sessions.visitor_id)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(HASONEVALUE(dim_date[month_start]), CALCULATE([users], PREVIOUSMONTH(dim_date[date_day])))
+
+  - name: users_mom_change
+    description: Change in different visitors from the month before.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0'}}]
+    expression:
+      sql: >-
+        COUNT(DISTINCT fct_sessions.visitor_id) - MAX(COUNT(DISTINCT fct_sessions.visitor_id)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(NOT(ISBLANK([users_previous_month])), [users] - [users_previous_month])
+
+  - name: users_mom_pct
+    description: Change in different visitors from the month before, in percent.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '0.0%'}}]
+    expression:
+      sql: >-
+        COUNT(DISTINCT fct_sessions.visitor_id) / NULLIF(MAX(COUNT(DISTINCT fct_sessions.visitor_id)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING), 0) - 1
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(NOT(ISBLANK([users_previous_month])), DIVIDE([users] - [users_previous_month], [users_previous_month]))
+
+  - name: orders_previous_month
+    description: Orders in the month before.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0'}}]
+    expression:
+      sql: >-
+        MAX(SUM(fct_sessions.transactions)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(HASONEVALUE(dim_date[month_start]), CALCULATE([orders], PREVIOUSMONTH(dim_date[date_day])))
+
+  - name: orders_mom_change
+    description: Change in orders from the month before.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0'}}]
+    expression:
+      sql: >-
+        SUM(fct_sessions.transactions) - MAX(SUM(fct_sessions.transactions)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(NOT(ISBLANK([orders_previous_month])), [orders] - [orders_previous_month])
+
+  - name: orders_mom_pct
+    description: Change in orders from the month before, in percent.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '0.0%'}}]
+    expression:
+      sql: >-
+        SUM(fct_sessions.transactions) / NULLIF(MAX(SUM(fct_sessions.transactions)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING), 0) - 1
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(NOT(ISBLANK([orders_previous_month])), DIVIDE([orders] - [orders_previous_month], [orders_previous_month]))
+
+  - name: revenue_previous_month
+    description: Revenue in the month before.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '\$#,0.00'}}]
+    expression:
+      sql: >-
+        MAX(SUM(fct_sessions.revenue_usd)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(HASONEVALUE(dim_date[month_start]), CALCULATE([revenue], PREVIOUSMONTH(dim_date[date_day])))
+
+  - name: revenue_mom_change
+    description: Change in revenue from the month before.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '\$#,0.00'}}]
+    expression:
+      sql: >-
+        SUM(fct_sessions.revenue_usd) - MAX(SUM(fct_sessions.revenue_usd)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(NOT(ISBLANK([revenue_previous_month])), [revenue] - [revenue_previous_month])
+
+  - name: revenue_mom_pct
+    description: Change in revenue from the month before, in percent.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '0.0%'}}]
+    expression:
+      sql: >-
+        SUM(fct_sessions.revenue_usd) / NULLIF(MAX(SUM(fct_sessions.revenue_usd)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING), 0) - 1
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(NOT(ISBLANK([revenue_previous_month])), DIVIDE([revenue] - [revenue_previous_month], [revenue_previous_month]))
+
+  - name: conversion_rate_previous_month
+    description: The conversion rate in the month before.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '0.00%'}}]
+    expression:
+      sql: >-
+        MAX(SUM(CASE WHEN fct_sessions.has_purchase THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(fct_sessions.visits), 0)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(HASONEVALUE(dim_date[month_start]), CALCULATE([conversion_rate], PREVIOUSMONTH(dim_date[date_day])))
+
+  - name: conversion_rate_mom_change
+    description: Change in the conversion rate from the month before, in percentage points.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '0.00%'}}]
+    expression:
+      sql: >-
+        (SUM(CASE WHEN fct_sessions.has_purchase THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(fct_sessions.visits), 0)) - MAX(SUM(CASE WHEN fct_sessions.has_purchase THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(fct_sessions.visits), 0)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(NOT(ISBLANK([conversion_rate_previous_month])) && NOT(ISBLANK([conversion_rate])), [conversion_rate] - [conversion_rate_previous_month])
+
+  - name: average_order_value_previous_month
+    description: The average order value in the month before.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '\$#,0.00'}}]
+    expression:
+      sql: >-
+        MAX(SUM(fct_sessions.revenue_usd) / NULLIF(SUM(fct_sessions.transactions), 0)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(HASONEVALUE(dim_date[month_start]), CALCULATE([average_order_value], PREVIOUSMONTH(dim_date[date_day])))
+
+  - name: average_order_value_mom_change
+    description: Change in the average order value from the month before.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '\$#,0.00'}}]
+    expression:
+      sql: >-
+        (SUM(fct_sessions.revenue_usd) / NULLIF(SUM(fct_sessions.transactions), 0)) - MAX(SUM(fct_sessions.revenue_usd) / NULLIF(SUM(fct_sessions.transactions), 0)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(NOT(ISBLANK([average_order_value_previous_month])) && NOT(ISBLANK([average_order_value])), [average_order_value] - [average_order_value_previous_month])
+
+  - name: average_order_value_mom_pct
+    description: Change in the average order value from the month before, in percent.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '0.0%'}}]
+    expression:
+      sql: >-
+        (SUM(fct_sessions.revenue_usd) / NULLIF(SUM(fct_sessions.transactions), 0)) / NULLIF(MAX(SUM(fct_sessions.revenue_usd) / NULLIF(SUM(fct_sessions.transactions), 0)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING), 0) - 1
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(NOT(ISBLANK([average_order_value_previous_month])) && NOT(ISBLANK([average_order_value])), DIVIDE([average_order_value] - [average_order_value_previous_month], [average_order_value_previous_month]))
+
+  - name: bounce_rate_previous_month
+    description: The bounce rate in the month before.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '0.0%'}}]
+    expression:
+      sql: >-
+        MAX(SUM(CASE WHEN fct_sessions.is_bounce THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(fct_sessions.visits), 0)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(HASONEVALUE(dim_date[month_start]), CALCULATE([bounce_rate], PREVIOUSMONTH(dim_date[date_day])))
+
+  - name: bounce_rate_mom_change
+    description: Change in the bounce rate from the month before, in percentage points.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '0.0%'}}]
+    expression:
+      sql: >-
+        (SUM(CASE WHEN fct_sessions.is_bounce THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(fct_sessions.visits), 0)) - MAX(SUM(CASE WHEN fct_sessions.is_bounce THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(fct_sessions.visits), 0)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(NOT(ISBLANK([bounce_rate_previous_month])) && NOT(ISBLANK([bounce_rate])), [bounce_rate] - [bounce_rate_previous_month])
+
+  - name: cart_abandonment_rate_previous_month
+    description: Cart abandonment in the month before.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '0.0%'}}]
+    expression:
+      sql: >-
+        MAX(SUM(CASE WHEN fct_sessions.has_add_to_cart AND NOT fct_sessions.has_purchase THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(CASE WHEN fct_sessions.has_add_to_cart THEN fct_sessions.visits ELSE 0 END), 0)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(HASONEVALUE(dim_date[month_start]), CALCULATE([cart_abandonment_rate], PREVIOUSMONTH(dim_date[date_day])))
+
+  - name: cart_abandonment_rate_mom_change
+    description: Change in cart abandonment from the month before, in percentage points.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '0.0%'}}]
+    expression:
+      sql: >-
+        (SUM(CASE WHEN fct_sessions.has_add_to_cart AND NOT fct_sessions.has_purchase THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(CASE WHEN fct_sessions.has_add_to_cart THEN fct_sessions.visits ELSE 0 END), 0)) - MAX(SUM(CASE WHEN fct_sessions.has_add_to_cart AND NOT fct_sessions.has_purchase THEN fct_sessions.visits ELSE 0 END) / NULLIF(SUM(CASE WHEN fct_sessions.has_add_to_cart THEN fct_sessions.visits ELSE 0 END), 0)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(NOT(ISBLANK([cart_abandonment_rate_previous_month])) && NOT(ISBLANK([cart_abandonment_rate])), [cart_abandonment_rate] - [cart_abandonment_rate_previous_month])
+
+  - name: product_revenue_previous_month
+    description: Product revenue in the month before.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '\$#,0.00'}}]
+    expression:
+      sql: >-
+        MAX(SUM(agg_product_daily.product_revenue_usd)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(HASONEVALUE(dim_date[month_start]), CALCULATE([product_revenue], PREVIOUSMONTH(dim_date[date_day])))
+
+  - name: product_revenue_mom_change
+    description: Change in product revenue from the month before.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '\$#,0.00'}}]
+    expression:
+      sql: >-
+        SUM(agg_product_daily.product_revenue_usd) - MAX(SUM(agg_product_daily.product_revenue_usd)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(NOT(ISBLANK([product_revenue_previous_month])), [product_revenue] - [product_revenue_previous_month])
+
+  - name: product_revenue_mom_pct
+    description: Change in product revenue from the month before, in percent.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '0.0%'}}]
+    expression:
+      sql: >-
+        SUM(agg_product_daily.product_revenue_usd) / NULLIF(MAX(SUM(agg_product_daily.product_revenue_usd)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING), 0) - 1
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(NOT(ISBLANK([product_revenue_previous_month])), DIVIDE([product_revenue] - [product_revenue_previous_month], [product_revenue_previous_month]))
+
+  - name: units_sold_previous_month
+    description: Units sold in the month before.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0'}}]
+    expression:
+      sql: >-
+        MAX(SUM(agg_product_daily.units_sold)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(HASONEVALUE(dim_date[month_start]), CALCULATE([units_sold], PREVIOUSMONTH(dim_date[date_day])))
+
+  - name: units_sold_mom_change
+    description: Change in units sold from the month before.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0'}}]
+    expression:
+      sql: >-
+        SUM(agg_product_daily.units_sold) - MAX(SUM(agg_product_daily.units_sold)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(NOT(ISBLANK([units_sold_previous_month])), [units_sold] - [units_sold_previous_month])
+
+  - name: units_sold_mom_pct
+    description: Change in units sold from the month before, in percent.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '0.0%'}}]
+    expression:
+      sql: >-
+        SUM(agg_product_daily.units_sold) / NULLIF(MAX(SUM(agg_product_daily.units_sold)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING), 0) - 1
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(NOT(ISBLANK([units_sold_previous_month])), DIVIDE([units_sold] - [units_sold_previous_month], [units_sold_previous_month]))
+
+  - name: product_views_previous_month
+    description: Product views in the month before.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0'}}]
+    expression:
+      sql: >-
+        MAX(SUM(agg_product_daily.product_views)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(HASONEVALUE(dim_date[month_start]), CALCULATE([product_views], PREVIOUSMONTH(dim_date[date_day])))
+
+  - name: product_views_mom_change
+    description: Change in product views from the month before.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '#,0'}}]
+    expression:
+      sql: >-
+        SUM(agg_product_daily.product_views) - MAX(SUM(agg_product_daily.product_views)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING)
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(NOT(ISBLANK([product_views_previous_month])), [product_views] - [product_views_previous_month])
+
+  - name: product_views_mom_pct
+    description: Change in product views from the month before, in percent.
+    extended_metadata: {group_labels: [Month over month]}
+    nonportable_extensions: [{vendor_name: POWER_BI, data: {formatString: '0.0%'}}]
+    expression:
+      sql: >-
+        SUM(agg_product_daily.product_views) / NULLIF(MAX(SUM(agg_product_daily.product_views)) OVER (ORDER BY dim_date.month_start RANGE BETWEEN INTERVAL '1' MONTH PRECEDING AND INTERVAL '1' MONTH PRECEDING), 0) - 1
+      nonportable_dialects:
+        - dialect: DAX
+          expression: >-
+            IF(NOT(ISBLANK([product_views_previous_month])), DIVIDE([product_views] - [product_views_previous_month], [product_views_previous_month]))

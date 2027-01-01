@@ -38,10 +38,11 @@ def build_candidates(con, plan, label):
         con.execute(
             f"CREATE OR REPLACE TABLE gold.candidates.{table} AS SELECT *, '{label}' AS built FROM {source}"
         )
+        control.log_build(con, "gold", table, plan["run_id"])
 
 
 def publish_all(con, label="v1"):
-    plan = build.find_days("run1")
+    plan = build.find_days(f"run {label}")
     build_candidates(con, plan, label)
     build.publish(plan)
     return plan
@@ -65,6 +66,38 @@ def test_a_changed_silver_day_replaces_only_that_day(lake):
     for table in (*build.FACTS, *build.DAILY):
         assert shown(lake, table) == {DAYS[0]: "v1", DAYS[1]: "v2", DAYS[2]: "v1"}
     assert lake.execute("SELECT built FROM gold.ga.dim_visitor").fetchall() == [("v2",)]
+
+
+def test_an_old_run_can_not_publish_the_tables_of_a_newer_one(lake):
+    old = publish_all(lake)
+    control.record(lake, "silver", DAYS[1], ("batch2", "s1"), "published", 1, "run2")
+    publish_all(lake, "v2")
+    with pytest.raises(RuntimeError, match="run v1 did not build"):
+        build.publish(old)
+    assert shown(lake, "fct_sessions") == {DAYS[0]: "v1", DAYS[1]: "v2", DAYS[2]: "v1"}
+
+
+def test_an_old_run_can_not_publish_what_a_failed_newer_one_left_behind(lake, monkeypatch):
+    old = publish_all(lake)
+    control.record(lake, "silver", DAYS[1], ("batch2", "s1"), "published", 1, "run2")
+    newer = build.find_days("run2")
+
+    def replaces_the_table_and_fails(*_):
+        lake.execute("CREATE OR REPLACE TABLE gold.candidates.fct_sessions AS SELECT 'bad' AS built")
+        return ["a test failed"]
+
+    monkeypatch.setattr(dbt, "problems", replaces_the_table_and_fails)
+    with pytest.raises(RuntimeError, match="a test failed"):
+        build.build_table(newer, "fct_sessions")
+    with pytest.raises(RuntimeError, match="run v1 did not build"):
+        build.publish(old)
+
+
+def test_clearing_the_control_table_rebuilds_every_day(lake):
+    """What the runbook says under "Rebuild everything"."""
+    publish_all(lake)
+    lake.execute("DELETE FROM gold.ga.load_control")
+    assert build.find_days("run2")["all_days"]
 
 
 def test_changed_gold_sql_rebuilds_every_day(lake, monkeypatch):
@@ -113,3 +146,16 @@ def test_a_model_without_a_name_in_the_code_is_an_error(lake, monkeypatch):
     monkeypatch.setattr(dbt, "compile_models", lambda layer: {"dim_new": "select 1"})
     with pytest.raises(RuntimeError, match="dim_new"):
         build.find_days("run1")
+
+
+def test_a_changed_period_replaces_all_days_at_once(lake):
+    """Silver has dropped 1 December, because the period now starts on the 2nd."""
+    publish_all(lake)
+    control.record(lake, "silver", DAYS[0], ("batch1", "s1"), "removed", 0, "run2")
+    plan = publish_all(lake, "v2")
+    assert (list(plan["versions"]), plan["all_days"]) == ([str(day) for day in DAYS[1:]], True)
+    for table in (*build.FACTS, *build.DAILY):
+        assert shown(lake, table) == {DAYS[1]: "v2", DAYS[2]: "v2"}
+    assert build.find_days("run3") is None
+    control.record(lake, "silver", DAYS[0], ("batch1", "s1"), "published", 1, "run4")
+    assert list(build.find_days("run4")["versions"]) == [str(DAYS[0])]  # and back again

@@ -15,6 +15,7 @@ services:
       - ./init:/docker-entrypoint-initdb.d:ro # runs only when pgdata is empty
     ports:
       - "127.0.0.1:5432:5432"
+    networks: [default, serving] # "serving" is shared with the agent only
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "postgres"]
       interval: 10s
@@ -23,6 +24,25 @@ services:
       start_period: 30s
       start_interval: 2s
 
+  # Runs once at every start and exits: the logins that can only read.
+  postgres-readers:
+    image: postgres:17.12-trixie
+    restart: "no"
+    entrypoint: ["/bin/sh", "/readers.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_SUPERUSER_PASSWORD}
+      LAKE_READER_DB_PASSWORD: ${LAKE_READER_DB_PASSWORD:?LAKE_READER_DB_PASSWORD is not set in .env}
+    volumes:
+      - ./readers.sh:/readers.sh:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   pgdata:
     name: lakehouse_pgdata
+
+networks:
+  serving:

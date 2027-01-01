@@ -52,8 +52,8 @@ table Report
 	measure 'average_order_value before' =
 				VAR starts = [start before]
 				VAR ends = SELECTEDVALUE(Period[Start]) - 1
-				RETURN IF([can compare], CALCULATE([average_order_value], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
-				    DATESBETWEEN(dim_date[date_day], starts, ends)))
+				RETURN IF([can compare], IF([kind] = "Month", CALCULATE([average_order_value_previous_month], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), CALCULATE([average_order_value], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
+				    DATESBETWEEN(dim_date[date_day], starts, ends))))
 		formatString: \$#,0.00
 		displayFolder: Period before
 		lineageTag: 32053327-233b-5351-8eb5-c91f7bb80582
@@ -61,8 +61,8 @@ table Report
 	measure 'bounce_rate before' =
 				VAR starts = [start before]
 				VAR ends = SELECTEDVALUE(Period[Start]) - 1
-				RETURN IF([can compare], CALCULATE([bounce_rate], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
-				    DATESBETWEEN(dim_date[date_day], starts, ends)))
+				RETURN IF([can compare], IF([kind] = "Month", CALCULATE([bounce_rate_previous_month], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), CALCULATE([bounce_rate], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
+				    DATESBETWEEN(dim_date[date_day], starts, ends))))
 		formatString: 0.0%
 		displayFolder: Period before
 		lineageTag: 5a231397-8bf8-5784-a7d7-3bce6a0ca79e
@@ -70,8 +70,8 @@ table Report
 	measure 'cart_abandonment_rate before' =
 				VAR starts = [start before]
 				VAR ends = SELECTEDVALUE(Period[Start]) - 1
-				RETURN IF([can compare], CALCULATE([cart_abandonment_rate], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
-				    DATESBETWEEN(dim_date[date_day], starts, ends)))
+				RETURN IF([can compare], IF([kind] = "Month", CALCULATE([cart_abandonment_rate_previous_month], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), CALCULATE([cart_abandonment_rate], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
+				    DATESBETWEEN(dim_date[date_day], starts, ends))))
 		formatString: 0.0%
 		displayFolder: Period before
 		lineageTag: d9ba7964-22b0-5968-b8d7-59672c36af97
@@ -88,8 +88,8 @@ table Report
 	measure 'conversion_rate before' =
 				VAR starts = [start before]
 				VAR ends = SELECTEDVALUE(Period[Start]) - 1
-				RETURN IF([can compare], CALCULATE([conversion_rate], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
-				    DATESBETWEEN(dim_date[date_day], starts, ends)))
+				RETURN IF([can compare], IF([kind] = "Month", CALCULATE([conversion_rate_previous_month], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), CALCULATE([conversion_rate], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
+				    DATESBETWEEN(dim_date[date_day], starts, ends))))
 		formatString: 0.00%
 		displayFolder: Period before
 		lineageTag: cd917a59-75e0-557c-9269-737f8173c3ae
@@ -106,8 +106,8 @@ table Report
 	measure 'orders before' =
 				VAR starts = [start before]
 				VAR ends = SELECTEDVALUE(Period[Start]) - 1
-				RETURN IF([can compare], CALCULATE([orders], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
-				    DATESBETWEEN(dim_date[date_day], starts, ends)))
+				RETURN IF([can compare], IF([kind] = "Month", CALCULATE([orders_previous_month], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), CALCULATE([orders], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
+				    DATESBETWEEN(dim_date[date_day], starts, ends))))
 		formatString: #,0
 		displayFolder: Period before
 		lineageTag: 49e21020-d91d-5d2a-8ee7-2106f59fcd1c
@@ -115,8 +115,8 @@ table Report
 	measure 'product_revenue before' =
 				VAR starts = [start before]
 				VAR ends = SELECTEDVALUE(Period[Start]) - 1
-				RETURN IF([can compare], CALCULATE([product_revenue], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
-				    DATESBETWEEN(dim_date[date_day], starts, ends)))
+				RETURN IF([can compare], IF([kind] = "Month", CALCULATE([product_revenue_previous_month], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), CALCULATE([product_revenue], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
+				    DATESBETWEEN(dim_date[date_day], starts, ends))))
 		formatString: \$#,0.00
 		displayFolder: Period before
 		lineageTag: e757a864-961f-52ee-84b3-e605c79f6790
@@ -124,8 +124,8 @@ table Report
 	measure 'product_views before' =
 				VAR starts = [start before]
 				VAR ends = SELECTEDVALUE(Period[Start]) - 1
-				RETURN IF([can compare], CALCULATE([product_views], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
-				    DATESBETWEEN(dim_date[date_day], starts, ends)))
+				RETURN IF([can compare], IF([kind] = "Month", CALCULATE([product_views_previous_month], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), CALCULATE([product_views], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
+				    DATESBETWEEN(dim_date[date_day], starts, ends))))
 		formatString: #,0
 		displayFolder: Period before
 		lineageTag: 55f49201-57c3-5697-b508-7c93943e2c19
@@ -133,8 +133,8 @@ table Report
 	measure 'revenue before' =
 				VAR starts = [start before]
 				VAR ends = SELECTEDVALUE(Period[Start]) - 1
-				RETURN IF([can compare], CALCULATE([revenue], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
-				    DATESBETWEEN(dim_date[date_day], starts, ends)))
+				RETURN IF([can compare], IF([kind] = "Month", CALCULATE([revenue_previous_month], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), CALCULATE([revenue], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
+				    DATESBETWEEN(dim_date[date_day], starts, ends))))
 		formatString: \$#,0.00
 		displayFolder: Period before
 		lineageTag: 1d2d6f1e-d0cc-5d96-a296-778a3eb524e5
@@ -142,8 +142,8 @@ table Report
 	measure 'sessions before' =
 				VAR starts = [start before]
 				VAR ends = SELECTEDVALUE(Period[Start]) - 1
-				RETURN IF([can compare], CALCULATE([sessions], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
-				    DATESBETWEEN(dim_date[date_day], starts, ends)))
+				RETURN IF([can compare], IF([kind] = "Month", CALCULATE([sessions_previous_month], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), CALCULATE([sessions], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
+				    DATESBETWEEN(dim_date[date_day], starts, ends))))
 		formatString: #,0
 		displayFolder: Period before
 		lineageTag: d8ca39aa-a201-5974-b148-514ccafc1a92
@@ -151,8 +151,8 @@ table Report
 	measure 'units_sold before' =
 				VAR starts = [start before]
 				VAR ends = SELECTEDVALUE(Period[Start]) - 1
-				RETURN IF([can compare], CALCULATE([units_sold], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
-				    DATESBETWEEN(dim_date[date_day], starts, ends)))
+				RETURN IF([can compare], IF([kind] = "Month", CALCULATE([units_sold_previous_month], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), CALCULATE([units_sold], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
+				    DATESBETWEEN(dim_date[date_day], starts, ends))))
 		formatString: #,0
 		displayFolder: Period before
 		lineageTag: b6b3b544-6f62-5534-bd00-3fe74175ab1e
@@ -160,15 +160,15 @@ table Report
 	measure 'users before' =
 				VAR starts = [start before]
 				VAR ends = SELECTEDVALUE(Period[Start]) - 1
-				RETURN IF([can compare], CALCULATE([users], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
-				    DATESBETWEEN(dim_date[date_day], starts, ends)))
+				RETURN IF([can compare], IF([kind] = "Month", CALCULATE([users_previous_month], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), CALCULATE([users], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
+				    DATESBETWEEN(dim_date[date_day], starts, ends))))
 		formatString: #,0
 		displayFolder: Period before
 		lineageTag: 1a8997f6-8a9a-5ac2-8316-f60b53ce5ff5
 
 	measure 'revenue change' =
 				VAR this_period = [revenue] VAR last_period = [revenue before]
-				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0, 0, this_period - last_period)
+				RETURN IF(NOT [can compare] || ISBLANK(last_period), 0, IF([kind] = "Month", CALCULATE([revenue_mom_change], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), this_period - last_period))
 		displayFolder: Comparisons
 		lineageTag: 0d5707af-9ec7-5840-b9ce-ab6f1d72a6eb
 
@@ -176,8 +176,9 @@ table Report
 				VAR shown_text = UNICHAR(34) & (VAR this_period = [revenue] VAR last_period = [revenue before]
 				RETURN SWITCH(TRUE(),
 				    NOT [can compare], [no comparison],
-				    ISBLANK(last_period) || last_period = 0, "Nothing to compare in " & [name before],
-				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(DIVIDE(this_period - last_period, last_period)), "0.0%") & " from "
+				    ISBLANK(last_period), "Nothing to compare in " & [name before],
+				    last_period = 0, SWITCH(TRUE(), this_period > 0, "▲ ", this_period < 0, "▼ ", "") & "from 0",
+				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(IF([kind] = "Month", CALCULATE([revenue_mom_pct], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), DIVIDE(this_period - last_period, last_period))), "0.0%") & " from "
 				        & FORMAT(last_period, "$#,0.00"))) & UNICHAR(34)
 				RETURN shown_text & ";" & shown_text & ";" & shown_text
 
@@ -198,7 +199,7 @@ table Report
 
 	measure 'conversion_rate change' =
 				VAR this_period = [conversion_rate] VAR last_period = [conversion_rate before]
-				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0, 0, this_period - last_period)
+				RETURN IF(NOT [can compare] || ISBLANK(last_period), 0, IF([kind] = "Month", CALCULATE([conversion_rate_mom_change], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), this_period - last_period))
 		displayFolder: Comparisons
 		lineageTag: 6962c655-25d0-569d-b2a2-48a5b3ccdb15
 
@@ -206,8 +207,9 @@ table Report
 				VAR shown_text = UNICHAR(34) & (VAR this_period = [conversion_rate] VAR last_period = [conversion_rate before]
 				RETURN SWITCH(TRUE(),
 				    NOT [can compare], [no comparison],
-				    ISBLANK(last_period) || last_period = 0, "Nothing to compare in " & [name before],
-				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(this_period - last_period) * 100, "0.00") & " points" & " from "
+				    ISBLANK(last_period), "Nothing to compare in " & [name before],
+				    last_period = 0, SWITCH(TRUE(), this_period > 0, "▲ ", this_period < 0, "▼ ", "") & "from 0",
+				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(IF([kind] = "Month", CALCULATE([conversion_rate_mom_change], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), this_period - last_period)) * 100, "0.00") & " points" & " from "
 				        & FORMAT(last_period, "0.00%"))) & UNICHAR(34)
 				RETURN shown_text & ";" & shown_text & ";" & shown_text
 
@@ -228,7 +230,7 @@ table Report
 
 	measure 'average_order_value change' =
 				VAR this_period = [average_order_value] VAR last_period = [average_order_value before]
-				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0, 0, this_period - last_period)
+				RETURN IF(NOT [can compare] || ISBLANK(last_period), 0, IF([kind] = "Month", CALCULATE([average_order_value_mom_change], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), this_period - last_period))
 		displayFolder: Comparisons
 		lineageTag: 52369168-b0e5-5ba2-a019-d582e22327ae
 
@@ -236,8 +238,9 @@ table Report
 				VAR shown_text = UNICHAR(34) & (VAR this_period = [average_order_value] VAR last_period = [average_order_value before]
 				RETURN SWITCH(TRUE(),
 				    NOT [can compare], [no comparison],
-				    ISBLANK(last_period) || last_period = 0, "Nothing to compare in " & [name before],
-				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(DIVIDE(this_period - last_period, last_period)), "0.0%") & " from "
+				    ISBLANK(last_period), "Nothing to compare in " & [name before],
+				    last_period = 0, SWITCH(TRUE(), this_period > 0, "▲ ", this_period < 0, "▼ ", "") & "from 0",
+				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(IF([kind] = "Month", CALCULATE([average_order_value_mom_pct], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), DIVIDE(this_period - last_period, last_period))), "0.0%") & " from "
 				        & FORMAT(last_period, "$#,0.00"))) & UNICHAR(34)
 				RETURN shown_text & ";" & shown_text & ";" & shown_text
 
@@ -258,7 +261,7 @@ table Report
 
 	measure 'sessions change' =
 				VAR this_period = [sessions] VAR last_period = [sessions before]
-				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0, 0, this_period - last_period)
+				RETURN IF(NOT [can compare] || ISBLANK(last_period), 0, IF([kind] = "Month", CALCULATE([sessions_mom_change], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), this_period - last_period))
 		displayFolder: Comparisons
 		lineageTag: f33392bb-6699-5e6c-8a43-6c5acc06a1af
 
@@ -266,8 +269,9 @@ table Report
 				VAR shown_text = UNICHAR(34) & (VAR this_period = [sessions] VAR last_period = [sessions before]
 				RETURN SWITCH(TRUE(),
 				    NOT [can compare], [no comparison],
-				    ISBLANK(last_period) || last_period = 0, "Nothing to compare in " & [name before],
-				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(DIVIDE(this_period - last_period, last_period)), "0.0%") & " from "
+				    ISBLANK(last_period), "Nothing to compare in " & [name before],
+				    last_period = 0, SWITCH(TRUE(), this_period > 0, "▲ ", this_period < 0, "▼ ", "") & "from 0",
+				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(IF([kind] = "Month", CALCULATE([sessions_mom_pct], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), DIVIDE(this_period - last_period, last_period))), "0.0%") & " from "
 				        & FORMAT(last_period, "#,0"))) & UNICHAR(34)
 				RETURN shown_text & ";" & shown_text & ";" & shown_text
 
@@ -288,7 +292,7 @@ table Report
 
 	measure 'users change' =
 				VAR this_period = [users] VAR last_period = [users before]
-				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0, 0, this_period - last_period)
+				RETURN IF(NOT [can compare] || ISBLANK(last_period), 0, IF([kind] = "Month", CALCULATE([users_mom_change], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), this_period - last_period))
 		displayFolder: Comparisons
 		lineageTag: febcc18d-3d67-5174-8b08-ea29ef0e8ac4
 
@@ -296,8 +300,9 @@ table Report
 				VAR shown_text = UNICHAR(34) & (VAR this_period = [users] VAR last_period = [users before]
 				RETURN SWITCH(TRUE(),
 				    NOT [can compare], [no comparison],
-				    ISBLANK(last_period) || last_period = 0, "Nothing to compare in " & [name before],
-				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(DIVIDE(this_period - last_period, last_period)), "0.0%") & " from "
+				    ISBLANK(last_period), "Nothing to compare in " & [name before],
+				    last_period = 0, SWITCH(TRUE(), this_period > 0, "▲ ", this_period < 0, "▼ ", "") & "from 0",
+				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(IF([kind] = "Month", CALCULATE([users_mom_pct], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), DIVIDE(this_period - last_period, last_period))), "0.0%") & " from "
 				        & FORMAT(last_period, "#,0"))) & UNICHAR(34)
 				RETURN shown_text & ";" & shown_text & ";" & shown_text
 
@@ -318,7 +323,7 @@ table Report
 
 	measure 'bounce_rate change' =
 				VAR this_period = [bounce_rate] VAR last_period = [bounce_rate before]
-				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0, 0, this_period - last_period)
+				RETURN IF(NOT [can compare] || ISBLANK(last_period), 0, IF([kind] = "Month", CALCULATE([bounce_rate_mom_change], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), this_period - last_period))
 		displayFolder: Comparisons
 		lineageTag: bb453dc3-82da-555f-8e5d-ede633d5cd42
 
@@ -326,8 +331,9 @@ table Report
 				VAR shown_text = UNICHAR(34) & (VAR this_period = [bounce_rate] VAR last_period = [bounce_rate before]
 				RETURN SWITCH(TRUE(),
 				    NOT [can compare], [no comparison],
-				    ISBLANK(last_period) || last_period = 0, "Nothing to compare in " & [name before],
-				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(this_period - last_period) * 100, "0.00") & " points" & " from "
+				    ISBLANK(last_period), "Nothing to compare in " & [name before],
+				    last_period = 0, SWITCH(TRUE(), this_period > 0, "▲ ", this_period < 0, "▼ ", "") & "from 0",
+				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(IF([kind] = "Month", CALCULATE([bounce_rate_mom_change], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), this_period - last_period)) * 100, "0.00") & " points" & " from "
 				        & FORMAT(last_period, "0.0%"))) & UNICHAR(34)
 				RETURN shown_text & ";" & shown_text & ";" & shown_text
 
@@ -348,7 +354,7 @@ table Report
 
 	measure 'cart_abandonment_rate change' =
 				VAR this_period = [cart_abandonment_rate] VAR last_period = [cart_abandonment_rate before]
-				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0, 0, this_period - last_period)
+				RETURN IF(NOT [can compare] || ISBLANK(last_period), 0, IF([kind] = "Month", CALCULATE([cart_abandonment_rate_mom_change], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), this_period - last_period))
 		displayFolder: Comparisons
 		lineageTag: 15516772-16fc-5a3f-be87-e4d601708312
 
@@ -356,8 +362,9 @@ table Report
 				VAR shown_text = UNICHAR(34) & (VAR this_period = [cart_abandonment_rate] VAR last_period = [cart_abandonment_rate before]
 				RETURN SWITCH(TRUE(),
 				    NOT [can compare], [no comparison],
-				    ISBLANK(last_period) || last_period = 0, "Nothing to compare in " & [name before],
-				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(this_period - last_period) * 100, "0.00") & " points" & " from "
+				    ISBLANK(last_period), "Nothing to compare in " & [name before],
+				    last_period = 0, SWITCH(TRUE(), this_period > 0, "▲ ", this_period < 0, "▼ ", "") & "from 0",
+				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(IF([kind] = "Month", CALCULATE([cart_abandonment_rate_mom_change], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), this_period - last_period)) * 100, "0.00") & " points" & " from "
 				        & FORMAT(last_period, "0.0%"))) & UNICHAR(34)
 				RETURN shown_text & ";" & shown_text & ";" & shown_text
 
@@ -378,7 +385,7 @@ table Report
 
 	measure 'product_revenue change' =
 				VAR this_period = [product_revenue] VAR last_period = [product_revenue before]
-				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0, 0, this_period - last_period)
+				RETURN IF(NOT [can compare] || ISBLANK(last_period), 0, IF([kind] = "Month", CALCULATE([product_revenue_mom_change], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), this_period - last_period))
 		displayFolder: Comparisons
 		lineageTag: 13844c3e-b248-52f1-9b1b-491c5b26b6e6
 
@@ -386,8 +393,9 @@ table Report
 				VAR shown_text = UNICHAR(34) & (VAR this_period = [product_revenue] VAR last_period = [product_revenue before]
 				RETURN SWITCH(TRUE(),
 				    NOT [can compare], [no comparison],
-				    ISBLANK(last_period) || last_period = 0, "Nothing to compare in " & [name before],
-				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(DIVIDE(this_period - last_period, last_period)), "0.0%") & " from "
+				    ISBLANK(last_period), "Nothing to compare in " & [name before],
+				    last_period = 0, SWITCH(TRUE(), this_period > 0, "▲ ", this_period < 0, "▼ ", "") & "from 0",
+				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(IF([kind] = "Month", CALCULATE([product_revenue_mom_pct], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), DIVIDE(this_period - last_period, last_period))), "0.0%") & " from "
 				        & FORMAT(last_period, "$#,0.00"))) & UNICHAR(34)
 				RETURN shown_text & ";" & shown_text & ";" & shown_text
 
@@ -408,7 +416,7 @@ table Report
 
 	measure 'units_sold change' =
 				VAR this_period = [units_sold] VAR last_period = [units_sold before]
-				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0, 0, this_period - last_period)
+				RETURN IF(NOT [can compare] || ISBLANK(last_period), 0, IF([kind] = "Month", CALCULATE([units_sold_mom_change], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), this_period - last_period))
 		displayFolder: Comparisons
 		lineageTag: 1b1f2405-b5ad-5399-8ef8-254375b0cb23
 
@@ -416,8 +424,9 @@ table Report
 				VAR shown_text = UNICHAR(34) & (VAR this_period = [units_sold] VAR last_period = [units_sold before]
 				RETURN SWITCH(TRUE(),
 				    NOT [can compare], [no comparison],
-				    ISBLANK(last_period) || last_period = 0, "Nothing to compare in " & [name before],
-				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(DIVIDE(this_period - last_period, last_period)), "0.0%") & " from "
+				    ISBLANK(last_period), "Nothing to compare in " & [name before],
+				    last_period = 0, SWITCH(TRUE(), this_period > 0, "▲ ", this_period < 0, "▼ ", "") & "from 0",
+				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(IF([kind] = "Month", CALCULATE([units_sold_mom_pct], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), DIVIDE(this_period - last_period, last_period))), "0.0%") & " from "
 				        & FORMAT(last_period, "#,0"))) & UNICHAR(34)
 				RETURN shown_text & ";" & shown_text & ";" & shown_text
 
@@ -438,7 +447,7 @@ table Report
 
 	measure 'product_views change' =
 				VAR this_period = [product_views] VAR last_period = [product_views before]
-				RETURN IF(NOT [can compare] || ISBLANK(last_period) || last_period = 0, 0, this_period - last_period)
+				RETURN IF(NOT [can compare] || ISBLANK(last_period), 0, IF([kind] = "Month", CALCULATE([product_views_mom_change], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), this_period - last_period))
 		displayFolder: Comparisons
 		lineageTag: 5b5369dd-e097-594c-8f98-7c61f11dcd60
 
@@ -446,8 +455,9 @@ table Report
 				VAR shown_text = UNICHAR(34) & (VAR this_period = [product_views] VAR last_period = [product_views before]
 				RETURN SWITCH(TRUE(),
 				    NOT [can compare], [no comparison],
-				    ISBLANK(last_period) || last_period = 0, "Nothing to compare in " & [name before],
-				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(DIVIDE(this_period - last_period, last_period)), "0.0%") & " from "
+				    ISBLANK(last_period), "Nothing to compare in " & [name before],
+				    last_period = 0, SWITCH(TRUE(), this_period > 0, "▲ ", this_period < 0, "▼ ", "") & "from 0",
+				    SWITCH(TRUE(), this_period - last_period > 0, "▲ ", this_period - last_period < 0, "▼ ", "") & FORMAT(ABS(IF([kind] = "Month", CALCULATE([product_views_mom_pct], REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))), DIVIDE(this_period - last_period, last_period))), "0.0%") & " from "
 				        & FORMAT(last_period, "#,0"))) & UNICHAR(34)
 				RETURN shown_text & ";" & shown_text & ";" & shown_text
 
@@ -596,11 +606,13 @@ table Report
 
 	measure 'product revenue note' =
 				VAR extra = ROUND([product_revenue] - [revenue], 2)
+				VAR wrong_prices = ROUND(CALCULATE([product_revenue] - [revenue], KEEPFILTERS(dim_date[date_day] = DATE(2017, 2, 23))), 2) <> 0
 				RETURN SWITCH(TRUE(),
 				    ISCROSSFILTERED(dim_product), "Only part of the products is selected. Category doesn't filter visits.",
 				    extra = 0, "Product sales equal revenue in this selection.",
 				    "Product sales are revenue (" & FORMAT([revenue], "$#,0.00") & ") plus " & FORMAT(extra, "$#,0.00")
-				        & " that Google repeats when a visit has several orders.")
+				        & ". Google repeats a small amount when a visit has several orders"
+				        & IF(wrong_prices, ", and recorded some wrong prices on 23 February.", "."))
 		displayFolder: Products
 		lineageTag: 09c8464d-3391-54b1-a9fe-5e1f1fbe5ce6
 

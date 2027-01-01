@@ -1,30 +1,47 @@
 """Build the Answer the chat draws from the SDK's message stream."""
 
+import logging
 import re
 from pathlib import Path
-from typing import ClassVar
+from typing import ClassVar, NamedTuple
 
 from claude_agent_sdk import Message, ResultMessage, StreamEvent, SystemMessage
 from pydantic import BaseModel, ConfigDict, Field
 
-from analyst.guard.numbers import numbers_in, unsupported_numbers
+from analyst.guard.numbers import constraints, hide_numbers, numbers_in, row_counts, unsupported_numbers
 from analyst.reply.charts import fit_chart, in_drawing_order
 from analyst.reply.draft import DraftStream
 from analyst.reply.insights import record_insights, usage
 from analyst.reply.messages import result_text, structured_output, tool_results
 from analyst.reply.steps import record_steps
 from analyst.reply.trace import TraceRecorder
-from analyst.semantic.model import Metric
+from analyst.semantic.model import SemanticModel
 from analyst.tools.results import Result, Results
-from app.contract import Answer, Chart, Usage
+from app.contract import Answer, Chart, Column, Table, Usage
 
+logger = logging.getLogger(__name__)
 STOPPED = {
     "error_max_turns": "it took more steps than one answer may",
     "error_max_budget_usd": "it reached the spending limit for one answer",
 }
 STOPPED_EARLY = "Stopped before the agent wrote an answer."
+WITHHELD = "I wrote an answer with a number that its queries didn't return, so I don't show it. Please ask again, or look at the rows below if there are any."
 THINKING = "thinking_tokens"
+MAX_TABLES = 4
 RESULT_ID = re.compile(r"^Query (\w+):")
+
+
+class Shown(BaseModel):
+    """One result that the answer rests on."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(use_attribute_docstrings=True, extra="forbid")
+
+    query: str
+    """The id of the result, from its first line 'Query <id>: ...'."""
+    title: str
+    """A few words over its table, such as 'Revenue by channel, February 2017'. No figures."""
+    chart: Chart | None
+    """A chart of its rows, when they compare several values. Null for a single figure."""
 
 
 class Reply(BaseModel):
@@ -34,10 +51,8 @@ class Reply(BaseModel):
 
     answer: str
     """Plain sentences; the rows show separately as a table."""
-    query: str | None
-    """The id of the result the answer rests on, from its first line 'Query <id>: ...'. Null when it rests on none."""
-    chart: Chart | None
-    """A chart of that result's rows, when they compare several values. Null for a single figure."""
+    tables: list[Shown] = Field(max_length=MAX_TABLES)
+    """Every result the answer rests on, in the order to read them. Empty when it rests on none."""
     refused: str | None
     """Why you don't answer, as words that follow 'Refused because', when the question isn't about the shop's data or asks to change something. Null otherwise, also when the data can't answer it."""
     choices: list[str] = Field(max_length=3)
@@ -45,7 +60,15 @@ class Reply(BaseModel):
 
     @classmethod
     def plain(cls, text: str) -> "Reply":
-        return cls(answer=text, query=None, chart=None, refused=None, choices=[])
+        return cls(answer=text, tables=[], refused=None, choices=[])
+
+
+class Evidence(NamedTuple):
+    """A result, with the words and the chart that the agent chose for it."""
+
+    result: Result
+    title: str
+    chart: Chart | None
 
 
 class ThinkingProgress(BaseModel):
@@ -61,7 +84,7 @@ class TurnBuilder:
         note: str | None,
         before: Usage | None,
         results: Results,
-        metrics: dict[str, Metric],
+        model: SemanticModel,
         traces_dir: Path | None,
     ):
         self.turn: Answer = Answer()
@@ -69,16 +92,18 @@ class TurnBuilder:
         self._note: str | None = note
         self._before: Usage | None = before
         self._results: Results = results
-        self._metrics: dict[str, Metric] = metrics
+        self._model: SemanticModel = model
         self._trace: TraceRecorder | None = TraceRecorder(prompt, traces_dir) if traces_dir else None
         self._draft: DraftStream = DraftStream()
         self._earlier_answers: list[str] = []
         self._found: dict[str, Result] = {}
+        self._told: list[str] = []
+        """What the tools said, for the facts about older versions."""
 
     def add(self, message: Message) -> Answer:
         if isinstance(message, StreamEvent):
             if text := self._draft.feed(message):
-                self.turn.draft = "\n\n".join([*self._earlier_answers, text])
+                self.turn.draft = "\n\n".join([*self._earlier_answers, hide_numbers(text)])
             return self.turn
         if isinstance(message, SystemMessage) and message.subtype == THINKING:
             self.turn.thinking_estimate = ThinkingProgress.model_validate(message.data).estimated_tokens
@@ -108,39 +133,101 @@ class TurnBuilder:
 
     def _remember_results(self, message: Message) -> None:
         for block in tool_results(message):
-            named = RESULT_ID.match(result_text(block))
+            text = result_text(block)
+            self._told.append(text)
+            named = RESULT_ID.match(text)
             if named and (result := self._results.get(named[1])):
                 self._found[result.id] = result
 
     def _finish(self, message: ResultMessage) -> None:
         reply = Reply.model_validate(structured_output(message) or Reply.plain(message.result or ""))
         turn = self.turn
-        turn.text = "\n\n".join(filter(None, [*(self._earlier_answers or [self._note]), reply.answer]))
+        answer = self._checked(reply)
+        turn.text = "\n\n".join(filter(None, [*(self._earlier_answers or [self._note]), answer]))
         turn.draft = ""
         turn.choices = reply.choices
         turn.blocked = None if turn.stopped else reply.refused or _stopped(message)
-        if result := self._found.get(reply.query or "") or self._results.get(reply.query or ""):
-            self._show(result, reply.chart)
-        self._check_numbers(reply.answer)
+        for evidence in self._evidence(reply):
+            self._show(evidence)
         turn.usage = usage(message, self._before)
         if self._trace:
             turn.trace_url = self._trace.finish(turn.usage.cost_usd)
 
-    def _show(self, result: Result, chart: Chart | None) -> None:
-        """The only place where the answer's SQL, rows and chart are set."""
-        turn, rows = self.turn, result.rows
-        turn.chart = fit_chart(chart, rows) if chart else None
-        turn.rows = in_drawing_order(turn.chart, rows) if turn.chart else rows
-        turn.sql, turn.basis = result.sql, result.basis
-        turn.warnings += [warning for warning in result.warnings if warning not in turn.warnings]
-        used = (self._metrics[name] for name in result.metrics if name in self._metrics)
-        turn.definitions = [f"**{metric.name}**: {metric.description}" for metric in used]
+    def _show(self, evidence: Evidence) -> None:
+        """The only place where an answer gets its tables, charts and SQL."""
+        turn, result = self.turn, evidence.result
+        chart = None if turn.withheld or not evidence.chart else fit_chart(evidence.chart, result.rows)
+        turn.tables.append(
+            Table(
+                title="" if turn.withheld else evidence.title,
+                rows=in_drawing_order(chart, result.rows) if chart else result.rows,
+                chart=chart,
+                sql=result.sql,
+                columns=self._columns(result),
+                note=result.note,
+                basis=result.basis,
+            )
+        )
+        used = (self._model.metrics[name] for name in result.metrics if name in self._model.metrics)
+        _extend(turn.warnings, result.warnings)
+        _extend(turn.definitions, [f"**{metric.name}**: {metric.description}" for metric in used])
 
-    def _check_numbers(self, answer: str) -> None:
-        """Warn about numbers that no query of this answer returned and that weren't in the question."""
-        rows = [row for result in self._found.values() for row in result.rows]
-        if missing := unsupported_numbers(answer, rows, given=numbers_in(self._prompt)):
-            self.turn.warnings.append(f"Not found in any query result: {', '.join(missing)}")
+    def _columns(self, result: Result) -> dict[str, Column]:
+        """The type and meaning of each column in the tables that this result read."""
+        return {
+            f"{name}.{field.name}": Column(type=field.datatype, meaning=field.description)
+            for name in result.datasets
+            for field in self._model.datasets[name].fields
+        }
+
+    def _evidence(self, reply: Reply) -> list[Evidence]:
+        """The results behind the answer. If the agent forgot to name any, the last one it asked for."""
+        named = {shown.query: shown for shown in reply.tables}
+        found = [
+            Evidence(result, shown.title, shown.chart)
+            for query, shown in named.items()
+            if (result := self._found.get(query) or self._results.get(query))
+        ]
+        if named or not numbers_in(reply.answer) or not self._found:
+            return found
+        return [Evidence(next(reversed(self._found.values())), "", None)]
+
+    def _checked(self, reply: Reply) -> str:
+        """The answer, or a notice instead if it has a number that its own results don't have. The rows still show."""
+        results = [evidence.result for evidence in self._evidence(reply)]
+        shown = "\n".join([reply.answer, reply.refused or "", *_labels(reply)])
+        for result in results:
+            shown = row_counts(result.rows).sub("", shown)
+        missing = unsupported_numbers(
+            shown,
+            rows=[row for result in results for row in result.rows],
+            given=constraints(self._prompt, [value for result in results for value in result.filtered_on]),
+            told="\n".join([*self._told, *(_about(result) for result in results)]),
+        )
+        if not missing:
+            return reply.answer
+        # The numbers go to the log only. In a warning, people would read them after all.
+        logger.warning("Withheld an answer with unsupported numbers: %s", ", ".join(missing))
+        self.turn.withheld = True
+        reply.refused = None
+        return WITHHELD
+
+
+def _about(result: Result) -> str:
+    """What our own code says about a result: its version, and how long its periods are."""
+    return "\n".join([result.basis, result.note, *(f"{days} days" for days in result.period_days)])
+
+
+def _labels(reply: Reply) -> list[str]:
+    """The words around the tables. A figure there needs support as well."""
+    charts = [shown.chart for shown in reply.tables if shown.chart]
+    markers = [marker.label for chart in charts for marker in chart.markers]
+    return [*(shown.title for shown in reply.tables), *(chart.title for chart in charts), *markers]
+
+
+def _extend(lines: list[str], more: list[str]) -> None:
+    """Two results often share a warning or a definition. It is said once."""
+    lines += [line for line in dict.fromkeys(more) if line not in lines]
 
 
 def _stopped(result: ResultMessage) -> str | None:

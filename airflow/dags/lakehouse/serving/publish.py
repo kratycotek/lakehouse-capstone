@@ -2,25 +2,32 @@
 
 import logging
 
+import duckdb
+
 from lakehouse.lake import attach_gold_at, attach_serving, connect
-from lakehouse.semantic import MODEL, dataset_sql, find_problems, load_model
+from lakehouse.semantic import dataset_sql, find_problems, read_ossie
 
 log = logging.getLogger(__name__)
 
 
-def check_ossie(version: int) -> None:
-    """Fail if the Ossie file is invalid, or names something that isn't in this version of gold."""
+def check_ossie(version: int) -> str:
+    """Fail if the Ossie file is invalid, or names something that isn't in this version of gold. Return its digest."""
+    ossie = read_ossie()
     con = connect()
     attach_gold_at(con, version)
-    if problems := find_problems(con, load_model(), "checked_gold"):
+    if problems := find_problems(con, ossie.model, "checked_gold"):
         raise RuntimeError("The Ossie file doesn't fit gold: " + "; ".join(problems))
+    return ossie.digest
 
 
-def copy(version: int) -> None:
+def copy(version: int, ossie_digest: str) -> None:
     """Replace everything in the schema "serving" at once.
 
     The new tables are filled next to the old ones. If anything goes wrong, Power BI keeps the old ones.
     """
+    ossie = read_ossie()
+    if ossie.digest != ossie_digest:
+        raise RuntimeError("The Ossie file changed after it was checked. Run publish again.")
     con = connect()
     attach_gold_at(con, version)
     attach_serving(con)
@@ -30,7 +37,7 @@ def copy(version: int) -> None:
 
     postgres("DROP SCHEMA IF EXISTS serving_next CASCADE; CREATE SCHEMA serving_next")
     con.execute("CALL pg_clear_cache()")  # otherwise DuckDB doesn't see the new schema
-    model = load_model()
+    model = ossie.model
     for dataset in model["datasets"]:
         name = dataset["name"]
         query = dataset_sql(dataset, "checked_gold")
@@ -57,7 +64,21 @@ def copy(version: int) -> None:
         SELECT ?::BIGINT AS gold_version, now()::TIMESTAMPTZ AS published_at, ? AS ossie_file,
             max(checked_at) AS checked_at, count(DISTINCT day) AS days_checked
         FROM gold.ga.reconciliation""",
-        [version, MODEL.read_text()],
+        [version, ossie.text],
     )
-    postgres("DROP SCHEMA IF EXISTS serving CASCADE; ALTER SCHEMA serving_next RENAME TO serving")
+    # The reader gets access here, and not by default: it may never see the unfinished tables.
+    postgres(
+        "GRANT USAGE ON SCHEMA serving_next TO serving; GRANT SELECT ON ALL TABLES IN SCHEMA serving_next TO serving; "
+        "DROP SCHEMA IF EXISTS serving CASCADE; ALTER SCHEMA serving_next RENAME TO serving"
+    )
+    log_release(con, version, ossie.digest)
     log.info("Power BI now reads gold version %s", version)
+
+
+def log_release(con: duckdb.DuckDBPyConnection, version: int, ossie_digest: str) -> None:
+    """Remember which versions of gold equalled BigQuery. The agent says so when it looks back at one (decision 29)."""
+    con.execute("""
+        CREATE TABLE IF NOT EXISTS gold.ga.release_log (
+            gold_version BIGINT, ossie_digest VARCHAR, published_at TIMESTAMPTZ
+        )""")
+    con.execute("INSERT INTO gold.ga.release_log VALUES (?, ?, now())", [version, ossie_digest])

@@ -2,11 +2,17 @@
 
 import json
 import time
+import uuid
 from collections.abc import Generator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+
+from analyst.json_values import Json
+
+_question: ContextVar[str] = ContextVar("question", default="")
 
 
 @dataclass
@@ -20,14 +26,25 @@ class DecisionLog:
     def __init__(self, path: Path):
         self._path: Path = path
 
-    def record(self, kind: str, decision: str, subject: object, **extra: object) -> None:
+    def record(self, kind: str, decision: str, subject: Json, **extra: Json) -> None:
         at = datetime.now(UTC).isoformat(timespec="seconds")
-        entry = {"at": at, "kind": kind, "decision": decision, "subject": subject, **extra}
+        entry = {
+            "at": at,
+            "question_id": _question.get(),
+            "kind": kind,
+            "decision": decision,
+            "subject": subject,
+            **extra,
+        }
         with self._path.open("a") as log:
-            _ = log.write(json.dumps(entry, default=str) + "\n")
+            _ = log.write(json.dumps(entry) + "\n")
+
+    def new_question(self) -> None:
+        """Give everything logged from here on, in this task, the same id."""
+        _ = _question.set(uuid.uuid4().hex[:12])
 
     @contextmanager
-    def timed(self, tool: str, arguments: object) -> Generator[ToolCall]:
+    def timed(self, tool: str, arguments: Json) -> Generator[ToolCall]:
         call, started = ToolCall(), time.monotonic()
         try:
             yield call

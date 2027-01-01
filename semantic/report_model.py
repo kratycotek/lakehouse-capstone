@@ -1,7 +1,7 @@
-"""What the report needs besides the Ossie file: periods, comparisons, button lists and sentences.
+"""What the report needs besides the Ossie file: periods, verdicts, button lists and sentences.
 
-No metric is defined here. Every calculation starts from a metric in the Ossie file and follows the agent's rules:
-percentages change in points, totals are also compared per day, and averages need enough orders.
+No metric is defined here. Month over month comes from the Ossie file. Weeks are our own addition, so they are calculated
+here, by the same rules: percentages change in points, totals are also compared per day, and averages need enough orders.
 Verdicts are always written out, so no meaning depends on a color.
 """
 
@@ -12,6 +12,9 @@ from pydantic import BaseModel
 
 LOWER_IS_BETTER = {"bounce_rate", "cart_abandonment_rate", "lost_cart_visits"}
 MIN_VIEWS = 100  # below this, "rarely bought" says little about a product
+# The chosen month as a plain filter on the calendar. The metrics in the Ossie file don't know the report's list of periods.
+PREVIOUS = "_previous_month"
+THE_MONTH = "REMOVEFILTERS(Period), DATESBETWEEN(dim_date[date_day], SELECTEDVALUE(Period[Start]), EOMONTH(SELECTEDVALUE(Period[Start]), 0))"
 SAME = 0.01  # a smaller relative change is called "about the same"
 
 
@@ -190,7 +193,7 @@ def report_tables(ossie: OssieFile) -> list[Table]:
     needed = sorted({*COMPARED, *(basis.metric for basis in COMPARED.values())})
     folders = {
         "Period": _period(),
-        "Period before": [_before(metrics[name]) for name in needed],
+        "Period before": [_before(metrics[name], f"{name}{PREVIOUS}" in metrics) for name in needed],
         "Comparisons": [measure for name in COMPARED for measure in _comparison(metrics[name])],
         "Revenue change": _revenue_split(),
         "Daily chart": _daily_chart(formats),
@@ -324,11 +327,18 @@ def _period() -> list[Measure]:
     ]
 
 
-def _before(metric: Metric) -> Measure:
+def _month_or_week(month: str, week: str) -> str:
+    """The metric of the Ossie file for a month, our own calculation for a week."""
+    return f"""IF([kind] = "Month", CALCULATE([{month}], {THE_MONTH}), {week})"""
+
+
+def _before(metric: Metric, in_ossie: bool) -> Measure:
+    by_dates = f"""CALCULATE([{metric.name}], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
+            DATESBETWEEN(dim_date[date_day], starts, ends))"""
+    value = _month_or_week(f"{metric.name}{PREVIOUS}", by_dates) if in_ossie else by_dates
     dax = f"""VAR starts = [start before]
         VAR ends = SELECTEDVALUE(Period[Start]) - 1
-        RETURN IF([can compare], CALCULATE([{metric.name}], REMOVEFILTERS(Period), REMOVEFILTERS(dim_date),
-            DATESBETWEEN(dim_date[date_day], starts, ends)))"""
+        RETURN IF([can compare], {value})"""
     return _measure(f"{metric.name} before", dax, metric.format)
 
 
@@ -341,23 +351,25 @@ def _comparison(metric: Metric) -> list[Measure]:
     values = f"VAR this_period = [{name}] VAR last_period = [{name} before]"
     relative = "DIVIDE(this_period - last_period, last_period)"
     daily = "DIVIDE(DIVIDE(this_period, [days]), DIVIDE(last_period, [days before])) - 1"
-    nothing_before = "ISBLANK(last_period) || last_period = 0"
+    difference = _month_or_week(f"{name}_mom_change", "this_period - last_period")
     amount = (
-        'FORMAT(ABS(this_period - last_period) * 100, "0.00") & " points"'
+        f'FORMAT(ABS({difference}) * 100, "0.00") & " points"'
         if metric.is_percentage
-        else f'FORMAT(ABS({relative}), "0.0%")'
+        else f'FORMAT(ABS({_month_or_week(f"{name}_mom_pct", relative)}), "0.0%")'
     )
     change = f"""{values}
-        RETURN IF(NOT [can compare] || {nothing_before}, 0, this_period - last_period)"""
+        RETURN IF(NOT [can compare] || ISBLANK(last_period), 0, {difference})"""
     change_text = f"""{values}
         RETURN SWITCH(TRUE(),
             NOT [can compare], [no comparison],
-            {nothing_before}, "Nothing to compare in " & [name before],
+            ISBLANK(last_period), "Nothing to compare in " & [name before],
+            last_period = 0, {_arrow("this_period")} & "from 0",
             {_arrow("this_period - last_period")} & {amount} & " from "
                 & FORMAT(last_period, "{metric.format.replace(chr(92), "")}"))"""
 
     too_few = f"MIN([{basis.metric}], [{basis.metric} before]) < {basis.minimum}"
     other_length = "[days] <> [days before]"
+    nothing_before = "ISBLANK(last_period) || last_period = 0"
     not_judged = f"NOT [can compare] || {nothing_before} || {too_few}"
     if name == "users":  # they can't be compared per day
         not_judged += f" || {other_length}"
@@ -481,12 +493,15 @@ def _products() -> list[Measure]:
             IF([units_sold] > 0 && [product_views] >= {MIN_VIEWS} && [order_lines_per_100_views] < usual / 2, 1))"""
     title = f"""IF(SELECTEDVALUE(Gap[Gap], "Never bought") = "Never bought", "Viewed, never bought in this period",
             "Viewed, rarely bought in this period (at least {MIN_VIEWS} views, under half the usual sales per view)")"""
+    # Decision 11: that day also repeats order amounts, so the two causes can't be split here.
     note = """VAR extra = ROUND([product_revenue] - [revenue], 2)
+        VAR wrong_prices = ROUND(CALCULATE([product_revenue] - [revenue], KEEPFILTERS(dim_date[date_day] = DATE(2017, 2, 23))), 2) <> 0
         RETURN SWITCH(TRUE(),
             ISCROSSFILTERED(dim_product), "Only part of the products is selected. Category doesn't filter visits.",
             extra = 0, "Product sales equal revenue in this selection.",
             "Product sales are revenue (" & FORMAT([revenue], "$#,0.00") & ") plus " & FORMAT(extra, "$#,0.00")
-                & " that Google repeats when a visit has several orders.")"""
+                & ". Google repeats a small amount when a visit has several orders"
+                & IF(wrong_prices, ", and recorded some wrong prices on 23 February.", "."))"""
     return [
         _measure("in product gap", gap, "0"),
         *(

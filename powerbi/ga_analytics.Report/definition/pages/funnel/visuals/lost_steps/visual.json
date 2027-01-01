@@ -42,8 +42,8 @@
                 }
               },
               "queryRef": "Report.fewer than step before",
-              "nativeQueryRef": "Visits lost before it",
-              "displayName": "Visits lost before it"
+              "nativeQueryRef": "Fewer visits",
+              "displayName": "Fewer visits"
             }
           ]
         }
@@ -385,7 +385,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Visits lost before each step'"
+                  "Value": "'Fewer visits than the step before'"
                 }
               }
             },

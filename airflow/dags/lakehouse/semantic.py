@@ -1,8 +1,10 @@
 """Read the Ossie file, and check that it is valid and fits the tables in gold."""
 
+import hashlib
 import json
 import os
 from pathlib import Path
+from typing import NamedTuple
 
 import duckdb
 import jsonschema
@@ -26,8 +28,20 @@ TYPES = {
 }
 
 
+class OssieFile(NamedTuple):
+    text: str
+    model: dict
+    digest: str
+    """Tells whether the file changed between two tasks."""
+
+
+def read_ossie() -> OssieFile:
+    text = MODEL.read_text()
+    return OssieFile(text, yaml.safe_load(text), hashlib.sha256(text.encode()).hexdigest())
+
+
 def load_model() -> dict:
-    return yaml.safe_load(MODEL.read_text())
+    return read_ossie().model
 
 
 def dataset_sql(dataset: dict, catalog: str) -> str:
@@ -66,7 +80,9 @@ def find_problems(con: duckdb.DuckDBPyConnection, model: dict, catalog: str) -> 
                 )
     tables = ", ".join(f"({dataset_sql(d, catalog)}) AS {name}" for name, d in datasets.items())
     for metric in model.get("metrics", []):
-        try_out(metric["name"], f"SELECT {metric['expression']['sql']} FROM {tables}")
+        formula = metric["expression"]["sql"]
+        per_month = " GROUP BY dim_date.month_start" if " OVER (" in formula else ""  # month over month
+        try_out(metric["name"], f"SELECT {formula} FROM {tables}{per_month}")
 
     fields = {name: {field["name"] for field in d["fields"]} for name, d in datasets.items()}
     for name, dataset in datasets.items():

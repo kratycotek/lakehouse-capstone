@@ -155,7 +155,7 @@ table fct_sessions
 		annotation OssieAIContext = {"synonyms": ["sales", "turnover"]}
 
 	/// Share of visits with at least one order. A visit with three orders counts once.
-	measure conversion_rate = DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_purchase] = TRUE())), SUM(fct_sessions[visits]))
+	measure conversion_rate = DIVIDE(SUMX(fct_sessions, IF(fct_sessions[has_purchase], fct_sessions[visits], 0)), SUM(fct_sessions[visits]))
 		formatString: 0.00%
 		displayFolder: Sales
 		lineageTag: c4fe1dfc-cd75-5b26-b26b-9891f51a7400
@@ -171,7 +171,7 @@ table fct_sessions
 		annotation OssieAIContext = {"synonyms": ["AOV", "basket size"]}
 
 	/// Share of visits that Google counted as a bounce.
-	measure bounce_rate = DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[is_bounce] = TRUE())), SUM(fct_sessions[visits]))
+	measure bounce_rate = DIVIDE(SUMX(fct_sessions, IF(fct_sessions[is_bounce], fct_sessions[visits], 0)), SUM(fct_sessions[visits]))
 		formatString: 0.0%
 		displayFolder: Traffic
 		lineageTag: 44694ccf-635e-5ddd-99b4-4a6c9f87f7a6
@@ -179,7 +179,7 @@ table fct_sessions
 		annotation OssieAIContext = {"synonyms": ["bounces"]}
 
 	/// Visits that opened a product, in the quick view or on its full page.
-	measure product_view_visits = CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_product_view] = TRUE()))
+	measure product_view_visits = SUMX(fct_sessions, IF(fct_sessions[has_product_view], fct_sessions[visits], 0))
 		formatString: #,0
 		displayFolder: Funnel
 		lineageTag: f8c9153a-f23d-5baa-8b49-8dbab06640f7
@@ -187,7 +187,7 @@ table fct_sessions
 		annotation OssieAIContext = {"synonyms": ["viewed a product"]}
 
 	/// Visits that added a product to the cart.
-	measure cart_visits = CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE()))
+	measure cart_visits = SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart], fct_sessions[visits], 0))
 		formatString: #,0
 		displayFolder: Funnel
 		lineageTag: 70eb8f72-3b85-5035-912e-370e15f4a67a
@@ -195,7 +195,7 @@ table fct_sessions
 		annotation OssieAIContext = {"synonyms": ["added to cart"]}
 
 	/// Visits that reached the checkout.
-	measure checkout_visits = CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_checkout] = TRUE()))
+	measure checkout_visits = SUMX(fct_sessions, IF(fct_sessions[has_checkout], fct_sessions[visits], 0))
 		formatString: #,0
 		displayFolder: Funnel
 		lineageTag: edacacee-8095-5e06-9438-9fa418914069
@@ -203,7 +203,7 @@ table fct_sessions
 		annotation OssieAIContext = {"synonyms": ["started checkout"]}
 
 	/// Visits with at least one order.
-	measure purchase_visits = CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_purchase] = TRUE()))
+	measure purchase_visits = SUMX(fct_sessions, IF(fct_sessions[has_purchase], fct_sessions[visits], 0))
 		formatString: #,0
 		displayFolder: Funnel
 		lineageTag: d0fdc2a9-5f8d-5103-9613-dbf10334d0de
@@ -211,7 +211,7 @@ table fct_sessions
 		annotation OssieAIContext = {"synonyms": ["buying visits"]}
 
 	/// Visits with an add to cart, per visit that opened a product. Can be above 100% in small groups, because visits can skip a step.
-	measure view_to_cart_rate = DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_product_view] = TRUE())))
+	measure view_to_cart_rate = DIVIDE(SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart], fct_sessions[visits], 0)), SUMX(fct_sessions, IF(fct_sessions[has_product_view], fct_sessions[visits], 0)))
 		formatString: 0.0%
 		displayFolder: Funnel
 		lineageTag: 115a6fa9-dd64-5dcb-9ba1-edd3ffac1e04
@@ -219,7 +219,7 @@ table fct_sessions
 		annotation OssieAIContext = {"synonyms": ["add to cart rate"]}
 
 	/// Visits that reached the checkout, per visit with an add to cart. Can be above 100% in small groups.
-	measure cart_to_checkout_rate = DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_checkout] = TRUE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE())))
+	measure cart_to_checkout_rate = DIVIDE(SUMX(fct_sessions, IF(fct_sessions[has_checkout], fct_sessions[visits], 0)), SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart], fct_sessions[visits], 0)))
 		formatString: 0.0%
 		displayFolder: Funnel
 		lineageTag: 77bbce1c-ff24-5a37-8fcb-e3814d1b6c24
@@ -227,7 +227,7 @@ table fct_sessions
 		annotation OssieAIContext = {"synonyms": ["checkout rate"]}
 
 	/// Visits with an order, per visit that reached the checkout. Can be above 100% in small groups.
-	measure checkout_to_purchase_rate = DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_purchase] = TRUE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_checkout] = TRUE())))
+	measure checkout_to_purchase_rate = DIVIDE(SUMX(fct_sessions, IF(fct_sessions[has_purchase], fct_sessions[visits], 0)), SUMX(fct_sessions, IF(fct_sessions[has_checkout], fct_sessions[visits], 0)))
 		formatString: 0.0%
 		displayFolder: Funnel
 		lineageTag: bbc631e5-6621-57bb-9025-3df649acab81
@@ -235,7 +235,7 @@ table fct_sessions
 		annotation OssieAIContext = {"synonyms": ["checkout completion"]}
 
 	/// Share of visits with an add to cart that ended without an order.
-	measure cart_abandonment_rate = DIVIDE(CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE()), KEEPFILTERS(fct_sessions[has_purchase] = FALSE())), CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE())))
+	measure cart_abandonment_rate = DIVIDE(SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart] && NOT(fct_sessions[has_purchase]), fct_sessions[visits], 0)), SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart], fct_sessions[visits], 0)))
 		formatString: 0.0%
 		displayFolder: Funnel
 		lineageTag: fa59bcee-49fd-55f0-b4bf-55fbc4403c3e
@@ -299,7 +299,7 @@ table fct_sessions
 		annotation OssieAIContext = {"synonyms": ["sales per view"]}
 
 	/// Visits with an add to cart that ended without an order.
-	measure lost_cart_visits = CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_add_to_cart] = TRUE()), KEEPFILTERS(fct_sessions[has_purchase] = FALSE()))
+	measure lost_cart_visits = SUMX(fct_sessions, IF(fct_sessions[has_add_to_cart] && NOT(fct_sessions[has_purchase]), fct_sessions[visits], 0))
 		formatString: #,0
 		displayFolder: Funnel
 		lineageTag: 971d99bf-9f41-56c7-9307-fc0c847a728a
@@ -307,12 +307,192 @@ table fct_sessions
 		annotation OssieAIContext = {"synonyms": ["abandoned carts"]}
 
 	/// Visits with an order but no recorded add to cart. They are in the funnel's last step, but not in cart abandonment.
-	measure purchase_visits_without_cart = CALCULATE(SUM(fct_sessions[visits]), KEEPFILTERS(fct_sessions[has_purchase] = TRUE()), KEEPFILTERS(fct_sessions[has_add_to_cart] = FALSE()))
+	measure purchase_visits_without_cart = SUMX(fct_sessions, IF(fct_sessions[has_purchase] && NOT(fct_sessions[has_add_to_cart]), fct_sessions[visits], 0))
 		formatString: #,0
 		displayFolder: Funnel
 		lineageTag: 6d6d6eb3-207f-53ce-8837-75a1a9de3de7
 
 		annotation OssieAIContext = {"synonyms": ["purchases without cart"]}
+
+	/// Visits in the month before.
+	measure sessions_previous_month = IF(HASONEVALUE(dim_date[month_start]), CALCULATE([sessions], PREVIOUSMONTH(dim_date[date_day])))
+		formatString: #,0
+		displayFolder: Month over month
+		lineageTag: 6869d93b-3180-5852-8de0-93fc876a3eba
+
+	/// Change in visits from the month before.
+	measure sessions_mom_change = IF(NOT(ISBLANK([sessions_previous_month])), [sessions] - [sessions_previous_month])
+		formatString: #,0
+		displayFolder: Month over month
+		lineageTag: a619f5d9-32d9-5f92-b351-feb89c5c6bed
+
+	/// Change in visits from the month before, in percent.
+	measure sessions_mom_pct = IF(NOT(ISBLANK([sessions_previous_month])), DIVIDE([sessions] - [sessions_previous_month], [sessions_previous_month]))
+		formatString: 0.0%
+		displayFolder: Month over month
+		lineageTag: f776a9db-de42-5d79-9ec9-c1bc276c92a8
+
+	/// Different visitors in the month before.
+	measure users_previous_month = IF(HASONEVALUE(dim_date[month_start]), CALCULATE([users], PREVIOUSMONTH(dim_date[date_day])))
+		formatString: #,0
+		displayFolder: Month over month
+		lineageTag: ddf9da3a-2720-548f-957b-7ef04cdf390f
+
+	/// Change in different visitors from the month before.
+	measure users_mom_change = IF(NOT(ISBLANK([users_previous_month])), [users] - [users_previous_month])
+		formatString: #,0
+		displayFolder: Month over month
+		lineageTag: 28707d8b-9940-52f0-8d40-a08fcc77721b
+
+	/// Change in different visitors from the month before, in percent.
+	measure users_mom_pct = IF(NOT(ISBLANK([users_previous_month])), DIVIDE([users] - [users_previous_month], [users_previous_month]))
+		formatString: 0.0%
+		displayFolder: Month over month
+		lineageTag: 6a959a88-565e-5946-9b94-b42a9128e69e
+
+	/// Orders in the month before.
+	measure orders_previous_month = IF(HASONEVALUE(dim_date[month_start]), CALCULATE([orders], PREVIOUSMONTH(dim_date[date_day])))
+		formatString: #,0
+		displayFolder: Month over month
+		lineageTag: 16ab8a1f-f199-52b8-bcf2-7f5f24df98a5
+
+	/// Change in orders from the month before.
+	measure orders_mom_change = IF(NOT(ISBLANK([orders_previous_month])), [orders] - [orders_previous_month])
+		formatString: #,0
+		displayFolder: Month over month
+		lineageTag: 67b20d0c-e112-5ab4-a62c-839ab8633e70
+
+	/// Change in orders from the month before, in percent.
+	measure orders_mom_pct = IF(NOT(ISBLANK([orders_previous_month])), DIVIDE([orders] - [orders_previous_month], [orders_previous_month]))
+		formatString: 0.0%
+		displayFolder: Month over month
+		lineageTag: 00e8042e-8ce4-587b-aaea-02ea23c08006
+
+	/// Revenue in the month before.
+	measure revenue_previous_month = IF(HASONEVALUE(dim_date[month_start]), CALCULATE([revenue], PREVIOUSMONTH(dim_date[date_day])))
+		formatString: \$#,0.00
+		displayFolder: Month over month
+		lineageTag: c16418fa-484d-5cbd-8da0-8e3796e5f598
+
+	/// Change in revenue from the month before.
+	measure revenue_mom_change = IF(NOT(ISBLANK([revenue_previous_month])), [revenue] - [revenue_previous_month])
+		formatString: \$#,0.00
+		displayFolder: Month over month
+		lineageTag: 3db26e42-7908-5137-a768-79e221365711
+
+	/// Change in revenue from the month before, in percent.
+	measure revenue_mom_pct = IF(NOT(ISBLANK([revenue_previous_month])), DIVIDE([revenue] - [revenue_previous_month], [revenue_previous_month]))
+		formatString: 0.0%
+		displayFolder: Month over month
+		lineageTag: d7ae96ba-67bd-5fa1-8814-bdabd63ffcc1
+
+	/// The conversion rate in the month before.
+	measure conversion_rate_previous_month = IF(HASONEVALUE(dim_date[month_start]), CALCULATE([conversion_rate], PREVIOUSMONTH(dim_date[date_day])))
+		formatString: 0.00%
+		displayFolder: Month over month
+		lineageTag: eb2643a9-94f8-5df8-a7af-5c8ce18e0003
+
+	/// Change in the conversion rate from the month before, in percentage points.
+	measure conversion_rate_mom_change = IF(NOT(ISBLANK([conversion_rate_previous_month])) && NOT(ISBLANK([conversion_rate])), [conversion_rate] - [conversion_rate_previous_month])
+		formatString: 0.00%
+		displayFolder: Month over month
+		lineageTag: 98455f8e-e77b-5f8c-9417-83f2f5285364
+
+	/// The average order value in the month before.
+	measure average_order_value_previous_month = IF(HASONEVALUE(dim_date[month_start]), CALCULATE([average_order_value], PREVIOUSMONTH(dim_date[date_day])))
+		formatString: \$#,0.00
+		displayFolder: Month over month
+		lineageTag: d6c07cae-8d2c-5e9e-ac1e-49f1901e5b43
+
+	/// Change in the average order value from the month before.
+	measure average_order_value_mom_change = IF(NOT(ISBLANK([average_order_value_previous_month])) && NOT(ISBLANK([average_order_value])), [average_order_value] - [average_order_value_previous_month])
+		formatString: \$#,0.00
+		displayFolder: Month over month
+		lineageTag: ab68ac56-e732-5675-90ad-19b8816c1a78
+
+	/// Change in the average order value from the month before, in percent.
+	measure average_order_value_mom_pct = IF(NOT(ISBLANK([average_order_value_previous_month])) && NOT(ISBLANK([average_order_value])), DIVIDE([average_order_value] - [average_order_value_previous_month], [average_order_value_previous_month]))
+		formatString: 0.0%
+		displayFolder: Month over month
+		lineageTag: 0a5f9d64-8dee-5479-9704-592abd99a9b7
+
+	/// The bounce rate in the month before.
+	measure bounce_rate_previous_month = IF(HASONEVALUE(dim_date[month_start]), CALCULATE([bounce_rate], PREVIOUSMONTH(dim_date[date_day])))
+		formatString: 0.0%
+		displayFolder: Month over month
+		lineageTag: 4b7d55bd-d645-5c8a-ab52-5eb23e9a2390
+
+	/// Change in the bounce rate from the month before, in percentage points.
+	measure bounce_rate_mom_change = IF(NOT(ISBLANK([bounce_rate_previous_month])) && NOT(ISBLANK([bounce_rate])), [bounce_rate] - [bounce_rate_previous_month])
+		formatString: 0.0%
+		displayFolder: Month over month
+		lineageTag: ef0ae674-d835-549d-a0be-8ff2eacf3858
+
+	/// Cart abandonment in the month before.
+	measure cart_abandonment_rate_previous_month = IF(HASONEVALUE(dim_date[month_start]), CALCULATE([cart_abandonment_rate], PREVIOUSMONTH(dim_date[date_day])))
+		formatString: 0.0%
+		displayFolder: Month over month
+		lineageTag: 611256cf-ddce-5ea6-b011-dc4d5b100c69
+
+	/// Change in cart abandonment from the month before, in percentage points.
+	measure cart_abandonment_rate_mom_change = IF(NOT(ISBLANK([cart_abandonment_rate_previous_month])) && NOT(ISBLANK([cart_abandonment_rate])), [cart_abandonment_rate] - [cart_abandonment_rate_previous_month])
+		formatString: 0.0%
+		displayFolder: Month over month
+		lineageTag: 45df6a5e-2d80-50ca-916c-d8f6bf41ad38
+
+	/// Product revenue in the month before.
+	measure product_revenue_previous_month = IF(HASONEVALUE(dim_date[month_start]), CALCULATE([product_revenue], PREVIOUSMONTH(dim_date[date_day])))
+		formatString: \$#,0.00
+		displayFolder: Month over month
+		lineageTag: 01538f88-e3e8-5816-96db-bd05cf701a14
+
+	/// Change in product revenue from the month before.
+	measure product_revenue_mom_change = IF(NOT(ISBLANK([product_revenue_previous_month])), [product_revenue] - [product_revenue_previous_month])
+		formatString: \$#,0.00
+		displayFolder: Month over month
+		lineageTag: c935d8b2-b3a8-56f5-91ff-8a72d0cf38e4
+
+	/// Change in product revenue from the month before, in percent.
+	measure product_revenue_mom_pct = IF(NOT(ISBLANK([product_revenue_previous_month])), DIVIDE([product_revenue] - [product_revenue_previous_month], [product_revenue_previous_month]))
+		formatString: 0.0%
+		displayFolder: Month over month
+		lineageTag: cea9ffa9-15bb-535b-88cc-43a1342a83db
+
+	/// Units sold in the month before.
+	measure units_sold_previous_month = IF(HASONEVALUE(dim_date[month_start]), CALCULATE([units_sold], PREVIOUSMONTH(dim_date[date_day])))
+		formatString: #,0
+		displayFolder: Month over month
+		lineageTag: 23ab708d-a3a8-5e6e-93b8-8bbc7f4225fe
+
+	/// Change in units sold from the month before.
+	measure units_sold_mom_change = IF(NOT(ISBLANK([units_sold_previous_month])), [units_sold] - [units_sold_previous_month])
+		formatString: #,0
+		displayFolder: Month over month
+		lineageTag: d7d00ac1-1eed-5521-8004-e7dd4691b6f5
+
+	/// Change in units sold from the month before, in percent.
+	measure units_sold_mom_pct = IF(NOT(ISBLANK([units_sold_previous_month])), DIVIDE([units_sold] - [units_sold_previous_month], [units_sold_previous_month]))
+		formatString: 0.0%
+		displayFolder: Month over month
+		lineageTag: 678c4f0d-2b47-5fcb-b9e3-5826b715e18b
+
+	/// Product views in the month before.
+	measure product_views_previous_month = IF(HASONEVALUE(dim_date[month_start]), CALCULATE([product_views], PREVIOUSMONTH(dim_date[date_day])))
+		formatString: #,0
+		displayFolder: Month over month
+		lineageTag: 0d737af6-6691-525f-b212-fb810ce2ba39
+
+	/// Change in product views from the month before.
+	measure product_views_mom_change = IF(NOT(ISBLANK([product_views_previous_month])), [product_views] - [product_views_previous_month])
+		formatString: #,0
+		displayFolder: Month over month
+		lineageTag: af63fb4a-f0a4-5954-9f7a-ffbc1447052e
+
+	/// Change in product views from the month before, in percent.
+	measure product_views_mom_pct = IF(NOT(ISBLANK([product_views_previous_month])), DIVIDE([product_views] - [product_views_previous_month], [product_views_previous_month]))
+		formatString: 0.0%
+		displayFolder: Month over month
+		lineageTag: 005f07d2-e4e1-5e6f-b2e8-6a868b3c99cf
 
 	partition fct_sessions = m
 		mode: import

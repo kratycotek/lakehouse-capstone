@@ -14,10 +14,71 @@ models:
       - name: is_true_direct
         description: The visit was direct, even if channel shows an earlier one. Google also sets it when two visits in a row have the same source.
       - name: device_category
+        description: desktop, mobile or tablet.
         data_tests:
           - accepted_values:
               arguments:
-                values: [desktop, mobile, tablet]
+                values: [desktop, mobile, tablet, Unknown]
+      - name: visitor_id
+        description: Google's fullVisitorId, kept as text. A browser, not a person.
+      - name: visit_id
+        description: Google's visitId. A visit over midnight has the same one on both days, so it is not unique.
+      - name: visit_number
+        description: 1 for the visitor's first visit, 2 for the second and so on, according to Google.
+      - name: channel
+        description: Google's channel grouping. The official one for reports (decision 14).
+      - name: source
+        description: Where the visitor came from. "(direct)" hides Google searches on 94 of 120 days (decision 14).
+      - name: medium
+        description: Kind of source, such as organic or referral.
+      - name: campaign
+        description: Name of the campaign. "Unknown" for most visits.
+      - name: keyword
+        description: Search word, if recorded.
+      - name: ad_content
+        description: Text of the ad, if recorded.
+      - name: browser
+        description: Browser.
+      - name: operating_system
+        description: Operating system.
+      - name: continent
+        description: Continent of the visitor.
+      - name: subcontinent
+        description: Part of the continent.
+      - name: country
+        description: Country.
+      - name: region
+        description: Region or state. Google hides it for many visits.
+      - name: metro
+        description: Metropolitan area.
+      - name: city
+        description: City. Google hides it for many visits.
+      - name: sales_region
+        description: The shop's own sales region, from custom dimension 4.
+      - name: visits
+        description: 1 for a visit with interaction. The number of visits is the sum of this.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
+      - name: pageviews
+        description: Pages viewed, 0 if none.
+      - name: hits
+        description: Page views and events together.
+      - name: time_on_site_s
+        description: Seconds on the site, NULL when Google couldn't measure it.
+      - name: transactions
+        description: Number of orders, 0 if none.
+      - name: revenue_usd
+        description: Google's total for the visit in US dollars, without tax and shipping. The official revenue (decision 10).
+      - name: is_bounce
+        description: Google counted the visit as a bounce.
+      - name: is_new_visitor
+        description: The visitor's first visit, according to Google.
+      - name: bronze_batch_id
+        description: The bronze load this row was built from.
 
   - name: slv_hits
     description: One row per hit (page view or event).
@@ -26,6 +87,7 @@ models:
         description: Hash of session_key and hit number.
         data_tests: [not_null, unique]
       - name: session_key
+        description: The visit this hit belongs to.
         data_tests:
           - not_null
           - relationships: # every hit must belong to a session
@@ -33,6 +95,7 @@ models:
                 to: ref('slv_sessions')
                 field: session_key
       - name: hit_type
+        description: PAGE or EVENT.
         data_tests:
           - accepted_values:
               arguments:
@@ -46,6 +109,32 @@ models:
         description: Not unique. The same order ID can be recorded more than once.
       - name: transaction_revenue_usd
         description: Amount recorded on this hit, NULL if none. For official revenue use slv_sessions.revenue_usd.
+      - name: hit_number
+        description: 1, 2, 3 and so on within the visit.
+      - name: session_date
+        description: Day of the visit, not of the hit.
+      - name: hit_at_utc
+        description: Time of the hit in UTC.
+      - name: ms_since_session_start
+        description: Milliseconds since the visit started.
+      - name: hostname
+        description: Website of the page.
+      - name: page_path
+        description: Address of the page, without the website.
+      - name: page_title
+        description: Title of the page.
+      - name: is_entrance
+        description: First page of the visit.
+      - name: is_exit
+        description: Last page of the visit.
+      - name: event_action
+        description: What happened, for events.
+      - name: transaction_tax_usd
+        description: Tax of the order, NULL if none was recorded.
+      - name: transaction_shipping_usd
+        description: Shipping of the order, NULL if none was recorded.
+      - name: bronze_batch_id
+        description: The bronze load this row was built from.
 
   - name: slv_hit_products
     description: One row per product per hit, including products that were only shown (is_impression).
@@ -54,6 +143,7 @@ models:
         description: Hash of hit_key and the product's position in the hit.
         data_tests: [not_null, unique]
       - name: hit_key
+        description: The hit this product belongs to.
         data_tests:
           - not_null
           - relationships: # every product must belong to a hit
@@ -61,6 +151,35 @@ models:
                 to: ref('slv_hits')
                 field: hit_key
       - name: product_sku
+        description: The SKU as Google recorded it (decision 15).
         data_tests: [not_null]
       - name: product_revenue_usd
         description: Google's amount for this product, NULL if none. Higher than price x quantity. For official revenue use slv_sessions.revenue_usd.
+      - name: session_key
+        description: The visit this product belongs to.
+      - name: hit_number
+        description: Number of the hit within the visit.
+      - name: product_position
+        description: 1, 2, 3 and so on within the hit.
+      - name: session_date
+        description: Day of the visit.
+      - name: product_name
+        description: Name of the product.
+      - name: product_category
+        description: Category at checkout, or the menu the visitor clicked through.
+      - name: product_variant
+        description: Size or color.
+      - name: product_brand
+        description: Brand. "Unknown" for nearly every product.
+      - name: list_name
+        description: List the product was shown in.
+      - name: is_impression
+        description: Only shown in a list. Leave these out of views, carts and sales.
+      - name: is_click
+        description: Clicked in a list.
+      - name: product_price_usd
+        description: Price of one, but at checkout usually of the whole line. Never add it up.
+      - name: quantity
+        description: How many, NULL if not recorded.
+      - name: bronze_batch_id
+        description: The bronze load this row was built from.

@@ -4,7 +4,7 @@ with product_rows as (
         products.*,
         hits.action_type,
         {{ page_key() }} as page_key,
-        hits.action_type = '6' and products.product_revenue_usd is not null as is_purchase -- repeated pages have no revenue
+        hits.action_type = '6' and products.product_revenue_usd is not null and not products.is_impression as is_purchase -- repeated pages have no revenue
     from {{ ref('slv_hit_products') }} as products
     inner join {{ ref('slv_hits') }} as hits using (hit_key)
     where {{ only_days('products.session_date') }} and {{ only_days('hits.session_date') }}

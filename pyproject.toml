@@ -46,8 +46,12 @@ src = ["airflow/dags"]
 
 [tool.basedpyright]
 include = ["semantic"] # the older code in airflow/ and tests/ has no types yet
+typeCheckingMode = "all"
+failOnWarnings = true
 extraPaths = ["semantic"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["semantic"]
+pythonpath = ["semantic", "tests"]
+addopts = "-m 'not lake'"
+markers = ["lake: runs dbt on a small DuckLake, about seven minutes"]

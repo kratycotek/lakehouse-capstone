@@ -11,14 +11,14 @@ from collections.abc import AsyncIterator
 
 from claude_agent_sdk import ClaudeSDKClient, Message, ResultMessage, UserMessage
 
+from analyst.catalog import read_catalog
 from analyst.chat.live import LiveAnswer, TooLate
 from analyst.chat.sessions import NotOwner
 from analyst.context import Context, shared
 from analyst.guard.question import Refused, check_question
-from analyst.options import agent_options
+from analyst.options import agent_options, session_state
 from analyst.reply.turns import TurnBuilder
-from analyst.semantic.catalog import read_catalog
-from analyst.warehouse import QueryError
+from analyst.rows import QueryError
 from app.contract import Answer, Usage
 
 COMMAND_LINE = "command-line"
@@ -38,6 +38,7 @@ async def run_agent(
     """
     context = context or shared()
     async with context.sessions.lock(chat_id):
+        context.decisions.new_question()
         async for turn in _answer(question, chat_id, user, context):
             yield turn
 
@@ -60,8 +61,8 @@ async def stop(chat_id: str, user: str, context: Context | None = None) -> None:
 
 async def _answer(question: str, chat_id: str, user: str, context: Context) -> AsyncIterator[Answer]:
     try:
-        catalog = await read_catalog(context.warehouse)
-        saved, note = context.sessions.lookup(chat_id, user, catalog.state)
+        catalog = await read_catalog(context.warehouse, context.lake)
+        saved, note = context.sessions.lookup(chat_id, user, session_state(context, catalog))
     except QueryError as error:
         yield Answer(blocked=str(error))
         return
@@ -70,12 +71,13 @@ async def _answer(question: str, chat_id: str, user: str, context: Context) -> A
         return
 
     settings = context.settings
-    prompt = saved.prompt(question, catalog.dates(dt.date.today()))
+    prompt = saved.prompt(question, catalog.dates(dt.datetime.now(context.lake.zone)))
     traces_dir = settings.data_dir / "traces" if settings.traces else None
-    builder = TurnBuilder(prompt, note, saved.used, context.results, catalog.model.metrics, traces_dir)
+    results = context.results.of(chat_id)
+    builder = TurnBuilder(prompt, note, saved.used, results, catalog.model, traces_dir)
     check = asyncio.create_task(check_question(question, context))
     result: ResultMessage | None = None
-    async with ClaudeSDKClient(agent_options(context, catalog, saved.session_id)) as claude:
+    async with ClaudeSDKClient(agent_options(context, catalog, results, saved.session_id)) as claude:
         refusal, cost_usd = await check
         if refusal:
             yield Answer(blocked=refusal, usage=Usage(cost_usd=cost_usd))
@@ -131,7 +133,9 @@ async def ask_once(question: str) -> None:
     async for last in run_agent(question, COMMAND_LINE, COMMAND_LINE):
         pass
     print(f"Not answered: {last.blocked}." if last.blocked else last.text)
-    print("\n".join([*last.choices, *(f"Warning: {warning}" for warning in last.warnings), last.basis or ""]))
+    print("\n".join([*last.choices, *(f"Warning: {warning}" for warning in last.warnings)]))
+    for table in last.tables:
+        print(f"\n{table.title or 'Result'} · {table.basis}\n{table.sql}")
     if last.usage:
         print(f"\n{len(last.steps)} steps · ${last.usage.cost_usd:.3f}")
 

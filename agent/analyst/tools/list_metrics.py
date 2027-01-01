@@ -2,7 +2,7 @@
 
 import json
 
-from analyst.semantic.catalog import Catalog
+from analyst.catalog import Catalog
 
 DESCRIPTION = "List every metric with its definition, formula and synonyms, from the Ossie file."
 

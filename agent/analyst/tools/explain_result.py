@@ -4,7 +4,7 @@ import json
 
 from pydantic import Field
 
-from analyst.semantic.catalog import Catalog
+from analyst.catalog import Catalog
 from analyst.semantic.request import BadRequest, Form
 from analyst.tools.results import Results
 
@@ -19,6 +19,10 @@ def explain_result(args: Args, catalog: Catalog, results: Results) -> str:
     result = results.get(args.query)
     if result is None:
         raise BadRequest(f"There is no result '{args.query}' any more. Run the query again")
+    if result.release != catalog.state:
+        raise BadRequest(
+            f"Result '{args.query}' is from {result.release}, before the last release. Run the query again"
+        )
     metrics = catalog.model.metrics
     explained = result.model_dump(exclude={"rows"}) | {
         "published_at": catalog.release.published_at.isoformat(),

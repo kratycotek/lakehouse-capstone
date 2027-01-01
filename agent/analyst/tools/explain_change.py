@@ -1,26 +1,33 @@
 """explain_change: split a change in revenue into its parts. It says what changed, not why."""
 
+import datetime as dt
 import math
 from typing import NamedTuple
 
 from pydantic import Field
 
+from analyst.catalog import Catalog
+from analyst.lake import Lake
 from analyst.rows import Row
-from analyst.semantic.catalog import Catalog, Database
-from analyst.semantic.request import BadRequest, Filter, Form, MetricRequest, Period
-from analyst.tools.query_metric import few_orders, query_metric
+from analyst.semantic.request import AS_OF, BadRequest, Filter, Form, MetricRequest, Period
+from analyst.tools.query_metric import ORDERS, few, query_metric
 from analyst.tools.results import Result
+from analyst.tools.source import find_source
 
 DESCRIPTION = (
     "Split a change in revenue between two periods into days, visits per day, orders per visit and "
     "revenue per order. Use it for questions such as 'why did revenue drop?'."
 )
 METRICS = ["sessions", "orders", "revenue"]
+NOTE = (
+    "The SQL gives the totals of both periods. Our code then splits the change in revenue into these parts."
+)
 
 
 class Args(Form):
     period: Period
     compare_with: Period = Field(description="The earlier period")
+    as_of: dt.datetime | None = Field(default=None, description=AS_OF)
     filters: list[Filter] = Field(default=[])
 
 
@@ -30,13 +37,19 @@ class Driver(NamedTuple):
     before: float
 
 
-async def explain_change(args: Args, catalog: Catalog, database: Database) -> Result:
+async def explain_change(args: Args, catalog: Catalog, lake: Lake) -> Result:
     request = MetricRequest(
-        metrics=METRICS, period=args.period, compare_with=args.compare_with, filters=args.filters
+        metrics=METRICS,
+        period=args.period,
+        compare_with=args.compare_with,
+        as_of=args.as_of,
+        filters=args.filters,
     )
-    result = await query_metric(request, catalog, database)
-    if result.warnings:
-        raise BadRequest(f"{result.warnings[0]}. Choose periods inside {catalog.loaded}")
+    for period in (args.period, args.compare_with):
+        source = await find_source(period, args.as_of, catalog, lake)
+        if source.cut:
+            raise BadRequest(f"Not all days of {period} have data. Choose periods inside the data")
+    result = await query_metric(request, catalog, lake)
     [row] = result.rows
     now = _drivers(row, "", args.period.days)
     before = _drivers(row, "_before", args.compare_with.days)
@@ -44,7 +57,12 @@ async def explain_change(args: Args, catalog: Catalog, database: Database) -> Re
     if any(driver.now <= 0 or driver.before <= 0 for driver in drivers):
         raise BadRequest("One of the periods has no orders or revenue, so its change can't be split")
     return result.model_copy(
-        update={"id": f"{result.id}x", "rows": split_change(drivers), "warnings": few_orders([row])}
+        update={
+            "id": f"{result.id}x",
+            "rows": split_change(drivers),
+            "note": NOTE,
+            "warnings": [*result.warnings, *few([row], [ORDERS])],
+        }
     )
 
 

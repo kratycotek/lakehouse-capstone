@@ -5,20 +5,22 @@ from collections.abc import Awaitable, Callable
 from claude_agent_sdk import McpSdkServerConfig, SdkMcpTool, ToolAnnotations, create_sdk_mcp_server
 from pydantic import BaseModel, ValidationError
 
+from analyst.catalog import Catalog
 from analyst.guard.log import DecisionLog
 from analyst.json_values import JSON_OBJECT, Json
-from analyst.semantic.catalog import Catalog
+from analyst.lake import Lake
+from analyst.rows import QueryError
 from analyst.semantic.request import BadRequest, MetricRequest
 from analyst.tools import (
     describe_dataset,
     explain_change,
     explain_result,
     list_metrics,
+    list_versions,
     query_metric,
     run_readonly_sql,
 )
 from analyst.tools.results import Result, Results
-from analyst.warehouse import QueryError, Warehouse
 
 SERVER = "analytics"
 TOOL_NAMES = [
@@ -28,64 +30,70 @@ TOOL_NAMES = [
     "explain_change",
     "run_readonly_sql",
     "explain_result",
+    "list_versions",
 ]
-ALLOWED = [f"mcp__{SERVER}__{name}" for name in TOOL_NAMES]
+
+
+def allowed_tools() -> list[str]:
+    return [f"mcp__{SERVER}__{name}" for name in TOOL_NAMES]
 
 
 class NoArgs(BaseModel):
     pass
 
 
-def tool_server(
-    catalog: Catalog, warehouse: Warehouse, results: Results, decisions: DecisionLog
-) -> McpSdkServerConfig:
+type Tool = SdkMcpTool[dict[str, Json]]
+
+
+def tool_server(tools: list[Tool]) -> McpSdkServerConfig:
+    return create_sdk_mcp_server(SERVER, tools=tools)
+
+
+def agent_tools(catalog: Catalog, lake: Lake, results: Results, decisions: DecisionLog) -> list[Tool]:
     async def metrics(_: NoArgs) -> str:
         return list_metrics.list_metrics(catalog)
 
     async def dataset(args: describe_dataset.Args) -> str:
-        return await describe_dataset.describe_dataset(args, catalog, warehouse)
+        return await describe_dataset.describe_dataset(args, catalog, lake)
 
     async def metric(args: MetricRequest) -> Result:
-        return await query_metric.query_metric(args, catalog, warehouse)
+        return await query_metric.query_metric(args, catalog, lake)
 
     async def change(args: explain_change.Args) -> Result:
-        return await explain_change.explain_change(args, catalog, warehouse)
+        return await explain_change.explain_change(args, catalog, lake)
 
     async def free_sql(args: run_readonly_sql.Args) -> Result:
-        return await run_readonly_sql.run_readonly_sql(args, catalog, warehouse)
+        return await run_readonly_sql.run_readonly_sql(args, catalog, lake)
 
     async def explain(args: explain_result.Args) -> str:
         return explain_result.explain_result(args, catalog, results)
 
-    return create_sdk_mcp_server(
-        SERVER,
-        tools=[
-            _tool("list_metrics", list_metrics.DESCRIPTION, NoArgs, metrics, results, decisions),
-            _tool(
-                "describe_dataset",
-                describe_dataset.DESCRIPTION,
-                describe_dataset.Args,
-                dataset,
-                results,
-                decisions,
-            ),
-            _tool("query_metric", query_metric.DESCRIPTION, MetricRequest, metric, results, decisions),
-            _tool(
-                "explain_change", explain_change.DESCRIPTION, explain_change.Args, change, results, decisions
-            ),
-            _tool(
-                "run_readonly_sql",
-                run_readonly_sql.DESCRIPTION,
-                run_readonly_sql.Args,
-                free_sql,
-                results,
-                decisions,
-            ),
-            _tool(
-                "explain_result", explain_result.DESCRIPTION, explain_result.Args, explain, results, decisions
-            ),
-        ],
-    )
+    async def versions(_: NoArgs) -> Result:
+        return await list_versions.list_versions(catalog, lake)
+
+    return [
+        _tool("list_metrics", list_metrics.DESCRIPTION, NoArgs, metrics, results, decisions),
+        _tool(
+            "describe_dataset",
+            describe_dataset.DESCRIPTION,
+            describe_dataset.Args,
+            dataset,
+            results,
+            decisions,
+        ),
+        _tool("query_metric", query_metric.DESCRIPTION, MetricRequest, metric, results, decisions),
+        _tool("explain_change", explain_change.DESCRIPTION, explain_change.Args, change, results, decisions),
+        _tool(
+            "run_readonly_sql",
+            run_readonly_sql.DESCRIPTION,
+            run_readonly_sql.Args,
+            free_sql,
+            results,
+            decisions,
+        ),
+        _tool("explain_result", explain_result.DESCRIPTION, explain_result.Args, explain, results, decisions),
+        _tool("list_versions", list_versions.DESCRIPTION, NoArgs, versions, results, decisions),
+    ]
 
 
 def _tool[Args: BaseModel](
@@ -95,11 +103,11 @@ def _tool[Args: BaseModel](
     run: Callable[[Args], Awaitable[str | Result]],
     results: Results,
     decisions: DecisionLog,
-) -> SdkMcpTool[dict[str, Json]]:
+) -> Tool:
     """Check the arguments, run the tool, log it, and turn a refusal into a hint for the agent."""
 
     async def handler(raw: dict[str, Json]) -> dict[str, Json]:
-        with decisions.timed(name, raw) as entry:
+        with decisions.timed(name, dict(raw)) as entry:
             try:
                 found = await run(form.model_validate(raw))
                 if isinstance(found, Result):

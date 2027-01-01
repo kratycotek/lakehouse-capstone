@@ -4,7 +4,7 @@ FROM apache/airflow:3.4.1-python3.12
 
 COPY pyproject.toml uv.lock /tmp/project/
 RUN cd /tmp/project \
-    && uv export --frozen --no-dev --no-emit-project --no-hashes -o /tmp/requirements.txt \
+    && uv export --frozen --no-default-groups --no-emit-project --no-hashes -o /tmp/requirements.txt \
     && uv pip install --no-cache -r /tmp/requirements.txt "apache-airflow==${AIRFLOW_VERSION}" \
     && uv pip check
 

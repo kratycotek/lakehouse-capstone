@@ -7,6 +7,8 @@ import pyarrow as pa
 from google.api_core.exceptions import NotFound
 from google.cloud import bigquery
 
+from lakehouse.period import Period
+
 log = logging.getLogger(__name__)
 
 MAX_BYTES = 100_000_000  # BigQuery refuses a query that would scan more than 100 MB
@@ -42,7 +44,20 @@ def _query(select: str, day: dt.date) -> pa.Table:
         maximum_bytes_billed=MAX_BYTES,
     )
     sql = f"SELECT {select} FROM `{DATASET}.ga_sessions_*` WHERE _TABLE_SUFFIX = @day"
-    return bigquery.Client().query(sql, job_config=config).to_arrow()
+    client = bigquery.Client()
+    # A dry run is free, and shows the cost in the log before anything is read.
+    dry_run = bigquery.QueryJobConfig(query_parameters=config.query_parameters, dry_run=True)
+    planned = client.query(sql, job_config=dry_run).total_bytes_processed
+    log.info("%s: this query reads %.1f MB", day, planned / 1e6)
+    return client.query(sql, job_config=config).to_arrow()
+
+
+def available_days() -> Period:
+    """The first and last day that Google has."""
+    sql = f"SELECT MIN(_TABLE_SUFFIX), MAX(_TABLE_SUFFIX) FROM `{DATASET}.ga_sessions_*`"
+    config = bigquery.QueryJobConfig(maximum_bytes_billed=MAX_BYTES)
+    [(first, last)] = bigquery.Client().query(sql, job_config=config).result()
+    return Period(*(dt.datetime.strptime(day, "%Y%m%d").date() for day in (first, last)))
 
 
 def check_source_columns(day: dt.date) -> None:

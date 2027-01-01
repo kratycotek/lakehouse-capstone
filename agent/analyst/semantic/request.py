@@ -6,6 +6,10 @@ from typing import ClassVar, Literal, override
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 type Value = str | int | float | bool
+AS_OF = (
+    "Use the data as it was stored at this moment, such as 2026-12-28T15:30. "
+    + "Leave out for the current data. Not a date of visits"
+)
 
 
 class BadRequest(Exception):
@@ -48,11 +52,17 @@ class MetricRequest(Form):
         default=None,
         description="Another period, usually earlier: adds each metric's value there and the change",
     )
+    as_of: dt.datetime | None = Field(default=None, description=AS_OF)
+    compare_as_of: dt.datetime | None = Field(
+        default=None,
+        description="Another moment, usually earlier: adds each metric's value in the data of that moment and the change. "
+        + "The days stay the same, unless compare_with is given too",
+    )
     dimensions: list[str] = Field(default=[], description="Split by these, as dataset.field")
     filters: list[Filter] = []
     sort_by: str | None = Field(
         default=None, description="One of the metrics; leave out to sort by dimension"
     )
-    sort_by_change: bool = Field(default=False, description="With compare_with: sort by the change instead")
+    sort_by_change: bool = Field(default=False, description="When comparing: sort by the change instead")
     sort_order: Literal["highest_first", "lowest_first"] = "highest_first"
     limit: int = Field(default=50, ge=1, le=50)

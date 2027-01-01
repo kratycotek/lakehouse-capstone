@@ -4,11 +4,11 @@ select
     channel_key,
     device_key,
     sum(visits) as sessions,
-    count(*) filter (has_product_view) as sessions_with_view,
-    count(*) filter (has_add_to_cart) as sessions_with_cart,
-    count(*) filter (has_checkout) as sessions_with_checkout,
-    count(*) filter (has_purchase) as sessions_with_purchase,
+    sum(if(has_product_view, visits, 0)) as sessions_with_view,
+    sum(if(has_add_to_cart, visits, 0)) as sessions_with_cart,
+    sum(if(has_checkout, visits, 0)) as sessions_with_checkout,
+    sum(if(has_purchase, visits, 0)) as sessions_with_purchase,
     -- Cart abandonment needs both in the same visit. Some buyers have no recorded add to cart.
-    count(*) filter (has_add_to_cart and has_purchase) as sessions_with_cart_and_purchase
+    sum(if(has_add_to_cart and has_purchase, visits, 0)) as sessions_with_cart_and_purchase
 from {{ ref('fct_sessions') }}
 group by session_date, channel_key, device_key

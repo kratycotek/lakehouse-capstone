@@ -29,15 +29,15 @@ def publish():
         return serving.reconcile()
 
     @task
-    def check_ossie(gold_version: int) -> None:
-        serving.check_ossie(gold_version)
+    def check_ossie(gold_version: int) -> str:
+        return serving.check_ossie(gold_version)
 
     @task
-    def copy(gold_version: int) -> None:
-        serving.copy(gold_version)
+    def copy(gold_version: int, ossie_digest: str) -> None:
+        serving.copy(gold_version, ossie_digest)
 
     gold_version = reconcile()
-    check_ossie(gold_version) >> copy(gold_version)
+    copy(gold_version, check_ossie(gold_version))
 
 
 publish()
